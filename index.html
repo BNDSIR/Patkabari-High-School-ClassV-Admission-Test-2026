@@ -11,22 +11,11 @@
 
     /* EXACT A4 PRINT LAYOUT FOR 7 ROWS x 3 COLS = 21 BENCH STICKERS PER PAGE */
     @media print {
-      @page {
-        size: A4 portrait;
-        margin: 6mm;
-      }
-      body * {
-        visibility: hidden;
-      }
-      #printArea, #printArea * {
-        visibility: visible;
-      }
+      @page { size: A4 portrait; margin: 6mm; }
+      body * { visibility: hidden; }
+      #printArea, #printArea * { visibility: visible; }
       #printArea {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 198mm;
-        background: #ffffff !important;
+        position: absolute; left: 0; top: 0; width: 198mm; background: #ffffff !important;
       }
       .sticker-page {
         display: grid;
@@ -36,19 +25,11 @@
         page-break-after: always;
         width: 100%;
       }
-      .sticker-page:last-child {
-        page-break-after: auto;
-      }
+      .sticker-page:last-child { page-break-after: auto; }
       .sticker-card {
-        border: 1.2px solid #1e293b;
-        border-radius: 4px;
-        padding: 2mm 2.5mm;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        box-sizing: border-box;
-        overflow: hidden;
-        background: #fff;
+        border: 1.2px solid #1e293b; border-radius: 4px; padding: 2mm 2.5mm;
+        display: flex; flex-direction: column; justify-content: space-between;
+        box-sizing: border-box; overflow: hidden; background: #fff;
       }
     }
   </style>
@@ -70,7 +51,7 @@
           <p class="text-xs text-slate-300">Class V Admission Test & Merit Portal</p>
         </div>
       </div>
-      <div class="flex items-center gap-2 shrink-0">
+      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
         <button onclick="switchTab('public')" id="btnTabPublic" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white">Result</button>
         <button onclick="switchTab('examiner')" id="btnTabExaminer" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Examiner</button>
         <button onclick="switchTab('admin')" id="btnTabAdmin" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Admin</button>
@@ -89,14 +70,14 @@
   <div id="toast" class="fixed bottom-5 right-5 left-5 sm:left-auto sm:w-96 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl text-sm font-medium z-50 hidden"></div>
 
   <!-- MAIN CONTENT -->
-  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-5">
 
     <!-- ==================== 1. PUBLIC RESULT PORTAL ==================== -->
-    <section id="viewPublic" class="space-y-5">
+    <section id="viewPublic" class="space-y-4">
       <div id="publicClosedBanner" class="bg-white border border-amber-200 rounded-2xl p-8 text-center shadow-xs hidden">
         <div class="w-14 h-14 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold">⏳</div>
         <h2 class="text-xl font-bold text-slate-800">Admission Test Result Not Published Yet</h2>
-        <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">The Class V Admission Merit List & New Roll Numbers will appear here automatically once published by the school administration.</p>
+        <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">The gender-wise Class V Merit List, Roll Numbers & Allotted Sections will appear here once published by Admin.</p>
         <button onclick="loadPublicData()" class="mt-4 px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-lg">Refresh Status</button>
       </div>
 
@@ -105,19 +86,31 @@
           <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <span class="inline-block px-2.5 py-0.5 bg-white/20 rounded-full text-xs font-semibold mb-1">OFFICIAL MERIT LIST</span>
-              <h2 class="text-xl font-extrabold">Class V Admission — Selected Merit & New Roll List</h2>
-              <p class="text-xs text-emerald-100 mt-0.5">Ranked by Obtained Marks (1st Priority) & Alphabetical Order (Tie-Breaker)</p>
+              <h2 class="text-lg sm:text-xl font-extrabold">Class V Admission — Gender-Wise Roll & Section Allotment</h2>
+              <p class="text-xs text-emerald-100 mt-0.5">Boys: Odd Roll → Sec A, Even Roll → Sec C  |  Girls: Odd Roll → Sec B, Even Roll → Sec D</p>
             </div>
-            <div class="bg-white/15 px-4 py-2 rounded-xl text-center">
-              <div id="publicTotalCount" class="text-2xl font-extrabold">0</div>
-              <div class="text-[11px] uppercase tracking-wider text-emerald-100">Ranked Students</div>
+            <div class="flex gap-2">
+              <div class="bg-white/15 px-3.5 py-2 rounded-xl text-center">
+                <div id="publicBoysCount" class="text-xl font-extrabold">0</div>
+                <div class="text-[10px] uppercase tracking-wider text-emerald-100">Boys</div>
+              </div>
+              <div class="bg-white/15 px-3.5 py-2 rounded-xl text-center">
+                <div id="publicGirlsCount" class="text-xl font-extrabold">0</div>
+                <div class="text-[10px] uppercase tracking-wider text-emerald-100">Girls</div>
+              </div>
             </div>
           </div>
         </div>
 
+        <!-- Gender Filter Pills + Search -->
         <div class="bg-white p-3 rounded-xl shadow-xs border border-slate-200 flex flex-col sm:flex-row gap-2">
-          <input type="text" id="publicSearchInput" oninput="renderPublicTable()" placeholder="Search by Form No. or Student Name..." class="flex-1 px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
-          <button onclick="loadPublicData()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm">Refresh</button>
+          <div class="flex rounded-lg bg-slate-100 p-1 shrink-0">
+            <button type="button" onclick="setPublicGenderFilter('ALL')" id="pubFilterALL" class="px-3 py-1.5 rounded-md text-xs font-bold bg-white text-slate-900 shadow-2xs">All</button>
+            <button type="button" onclick="setPublicGenderFilter('Boy')" id="pubFilterBoy" class="px-3 py-1.5 rounded-md text-xs font-bold text-slate-600">Boys (Sec A/C)</button>
+            <button type="button" onclick="setPublicGenderFilter('Girl')" id="pubFilterGirl" class="px-3 py-1.5 rounded-md text-xs font-bold text-slate-600">Girls (Sec B/D)</button>
+          </div>
+          <input type="text" id="publicSearchInput" oninput="renderPublicTable()" placeholder="Search by Form No. or Student Name..." class="flex-1 px-3.5 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <button onclick="loadPublicData()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs sm:text-sm">Refresh</button>
         </div>
 
         <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
@@ -125,11 +118,13 @@
             <table class="w-full text-left border-collapse">
               <thead>
                 <tr class="bg-slate-800 text-white text-xs uppercase">
-                  <th class="py-3 px-3 text-center">Class V New Roll (Rank)</th>
+                  <th class="py-3 px-3 text-center">New Roll</th>
+                  <th class="py-3 px-3 text-center">Section</th>
                   <th class="py-3 px-3">Form No.</th>
                   <th class="py-3 px-3">Student's Name</th>
                   <th class="py-3 px-3">Father's Name</th>
-                  <th class="py-3 px-3 text-center">Obtained Marks</th>
+                  <th class="py-3 px-3 text-center">Gender</th>
+                  <th class="py-3 px-3 text-center">Marks</th>
                 </tr>
               </thead>
               <tbody id="publicTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
@@ -143,7 +138,7 @@
     <section id="viewExaminer" class="hidden space-y-5">
       <div id="examinerLoginCard" class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
         <h2 class="text-lg font-extrabold text-slate-800">Examiner Marks Entry Login</h2>
-        <p class="text-xs text-slate-500 mt-1">Enter your personal Examiner PIN assigned by Admin (5-attempt brute-force protection active).</p>
+        <p class="text-xs text-slate-500 mt-1">Enter your personal Examiner PIN assigned by Admin.</p>
         <div class="space-y-3 mt-4">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Personal Examiner PIN</label>
@@ -192,7 +187,8 @@
         </div>
       </div>
 
-      <div id="adminWorkspace" class="hidden space-y-5">
+      <div id="adminWorkspace" class="hidden space-y-4">
+        <!-- 3-Step Workflow Controls -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
             <div>
@@ -200,16 +196,16 @@
               <h3 class="text-sm font-extrabold text-slate-800 mt-0.5">Marks Entry Permission</h3>
               <p id="lblMarksStatus" class="text-xs mt-1 font-semibold text-rose-600">Status: LOCKED</p>
             </div>
-            <button id="btnToggleMarks" onclick="toggleMarksEntry()" class="mt-3 w-full py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white">Unlock Marks Entry</button>
+            <button id="btnToggleMarks" onclick="toggleMarksEntry()" class="mt-3 w-full py-2.5 rounded-lg text-xs font-bold bg-indigo-600 text-white">Unlock Marks Entry</button>
           </div>
 
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
             <div>
-              <div class="text-xs font-bold uppercase text-slate-400">Step 2: Merit & Roll</div>
-              <h3 class="text-sm font-extrabold text-slate-800 mt-0.5">Auto-Rank & Class V Roll</h3>
-              <p class="text-xs text-slate-500 mt-1">1st: Marks (Desc) → 2nd: Name (A–Z)</p>
+              <div class="text-xs font-bold uppercase text-slate-400">Step 2: Gender-Wise Roll & Sec</div>
+              <h3 class="text-sm font-extrabold text-slate-800 mt-0.5">Auto-Rank & Section (A/B/C/D)</h3>
+              <p class="text-xs text-slate-500 mt-1">Boy Odd→A, Even→C | Girl Odd→B, Even→D</p>
             </div>
-            <button onclick="generateRanks()" class="mt-3 w-full py-2 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white">Generate Rank & New Roll</button>
+            <button onclick="generateRanks()" class="mt-3 w-full py-2.5 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white">Generate Gender Rank & Sections</button>
           </div>
 
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
@@ -218,28 +214,30 @@
               <h3 class="text-sm font-extrabold text-slate-800 mt-0.5">Public Result Visibility</h3>
               <p id="lblPublishStatus" class="text-xs mt-1 font-semibold text-rose-600">Status: HIDDEN (Private)</p>
             </div>
-            <button id="btnTogglePublish" onclick="togglePublishResult()" class="mt-3 w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white">Publish Result Live</button>
+            <button id="btnTogglePublish" onclick="togglePublishResult()" class="mt-3 w-full py-2.5 rounded-lg text-xs font-bold bg-emerald-600 text-white">Publish Result Live</button>
           </div>
         </div>
 
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-4">
-          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
-            <h3 class="text-sm font-extrabold text-slate-800">Applicant Registration & Seat Stickers</h3>
-            <div class="flex flex-wrap gap-2">
-              <button onclick="openBulkModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-bold">+ Bulk Paste / CSV</button>
-              <button onclick="printSeatStickers()" class="px-3.5 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold shadow-xs">🖨️ Print A4 Seat Stickers (7×3 = 21/Page)</button>
-            </div>
+        <!-- Quick Action Bar (Opens Registration Overlay, Bulk Import & Seat Stickers) -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+          <div>
+            <h3 class="text-sm font-extrabold text-slate-800">Student Registration & Hall Tickets</h3>
+            <p class="text-xs text-slate-500">Register candidates with Gender & Booklet or print 21-per-page A4 stickers.</p>
           </div>
-
-          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
-            <input type="text" id="inFormNo" placeholder="Form No. (e.g. 2026-005)" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
-            <input type="text" id="inStudentName" placeholder="Student's Name" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
-            <input type="text" id="inFatherName" placeholder="Father's Name" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
-            <input type="text" id="inBooklet" placeholder="Booklet (A/B/C/D)" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
-            <button onclick="addSingleStudent()" class="py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-xs">Save Applicant</button>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="openRegisterOverlay()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-xs">
+              + Register New Student
+            </button>
+            <button onclick="openBulkModal()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold">
+              + Bulk Paste / CSV
+            </button>
+            <button onclick="printSeatStickers()" class="px-3.5 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold shadow-xs">
+              🖨️ Print A4 Stickers (7×3)
+            </button>
           </div>
         </div>
 
+        <!-- Branding & Authorized Examiners Overview -->
         <details class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <summary class="text-xs font-bold text-slate-700 cursor-pointer">⚙️ School Name, Logo URL & Authorized Examiners List</summary>
           <div class="space-y-4 mt-3">
@@ -255,6 +253,7 @@
           </div>
         </details>
 
+        <!-- Master Applicant Table -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
           <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <span id="adminCountBadge" class="text-xs font-bold text-slate-700">Total Applicants: 0</span>
@@ -267,12 +266,13 @@
                   <th class="py-2.5 px-3">Form No.</th>
                   <th class="py-2.5 px-3">Student Name</th>
                   <th class="py-2.5 px-3">Father's Name</th>
+                  <th class="py-2.5 px-3 text-center">Gender</th>
                   <th class="py-2.5 px-3 text-center">Booklet</th>
                   <th class="py-2.5 px-3 text-center">Marks</th>
                   <th class="py-2.5 px-3 text-center">Status</th>
-                  <th class="py-2.5 px-3 text-center">New Roll</th>
-                  <th class="py-2.5 px-3">Verified By</th>
-                  <th class="py-2.5 px-3 text-center">Action</th>
+                  <th class="py-2.5 px-3 text-center">Roll</th>
+                  <th class="py-2.5 px-3 text-center">Sec</th>
+                  <th class="py-2.5 px-3 text-center">Actions</th>
                 </tr>
               </thead>
               <tbody id="adminTableBody" class="divide-y divide-slate-200 text-xs"></tbody>
@@ -284,9 +284,76 @@
 
   </main>
 
+  <!-- ==================== MOBILE-FIRST STUDENT REGISTRATION OVERLAY ==================== -->
+  <div id="registerOverlay" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
+      <!-- Overlay Header -->
+      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
+        <div>
+          <h3 id="regOverlayTitle" class="text-base font-extrabold">Register New Student</h3>
+          <p class="text-[11px] text-slate-300">Class V Admission Candidate Entry</p>
+        </div>
+        <button type="button" onclick="closeRegisterOverlay()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-sm font-bold">✕</button>
+      </div>
+
+      <!-- Form Fields -->
+      <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Application Form Number *</label>
+          <input type="text" id="regFormNo" placeholder="e.g., 2026-005" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-mono font-bold uppercase focus:ring-2 focus:ring-indigo-600 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Student's Full Name *</label>
+          <input type="text" id="regStudentName" placeholder="Enter candidate full name" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm font-semibold focus:ring-2 focus:ring-indigo-600 focus:outline-none" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Father's Full Name</label>
+          <input type="text" id="regFatherName" placeholder="Enter father's full name" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none" />
+        </div>
+
+        <!-- Touch-Friendly Gender Selector -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Gender (Determines Separate Merit List & Section) *</label>
+          <div class="grid grid-cols-2 gap-2.5">
+            <button type="button" id="btnGenderBoy" onclick="selectRegGender('Boy')"
+              class="py-3 px-4 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold text-sm flex items-center justify-center gap-2 transition">
+              👦 Boy <span class="text-[10px] font-semibold text-indigo-600">(Sec A / C)</span>
+            </button>
+            <button type="button" id="btnGenderGirl" onclick="selectRegGender('Girl')"
+              class="py-3 px-4 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-sm flex items-center justify-center gap-2 transition">
+              👧 Girl <span class="text-[10px] font-semibold text-slate-400">(Sec B / D)</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Touch-Friendly Booklet Selector -->
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Assigned Question Booklet Set</label>
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" onclick="selectRegBooklet('A')" id="btnBklA" class="py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-extrabold text-xs">Set A</button>
+            <button type="button" onclick="selectRegBooklet('B')" id="btnBklB" class="py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs">Set B</button>
+            <button type="button" onclick="selectRegBooklet('C')" id="btnBklC" class="py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs">Set C</button>
+            <button type="button" onclick="selectRegBooklet('D')" id="btnBklD" class="py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs">Set D</button>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="pt-2 flex flex-col sm:flex-row gap-2">
+          <button type="button" onclick="saveStudentFromOverlay(true)" class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-xl text-xs sm:text-sm shadow-xs">
+            Save & Add Next
+          </button>
+          <button type="button" onclick="saveStudentFromOverlay(false)" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-xs sm:text-sm shadow-xs">
+            Save & Close
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- ==================== CANDIDATE BOOKLET EVALUATION OVERLAY ==================== -->
   <div id="bookletOverlay" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden flex-col">
-    <!-- Sticky Header with Live Score Summary -->
     <div class="bg-slate-900 text-white px-4 py-3 shadow-lg border-b border-slate-700">
       <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
         <div class="flex items-center justify-between">
@@ -294,13 +361,13 @@
             <div class="flex items-center gap-2">
               <span id="ovFormNo" class="px-2 py-0.5 bg-indigo-600 rounded text-xs font-mono font-bold"></span>
               <h3 id="ovStudentName" class="text-sm sm:text-base font-extrabold truncate"></h3>
+              <span id="ovGenderBadge" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold"></span>
             </div>
             <p id="ovFatherName" class="text-[11px] text-slate-300 mt-0.5"></p>
           </div>
           <button onclick="closeBookletOverlay()" class="sm:hidden px-3 py-1.5 bg-slate-800 rounded-lg text-xs font-bold text-slate-300">✕ Close</button>
         </div>
 
-        <!-- Booklet Selector & Live Score Counter -->
         <div class="flex flex-wrap items-center gap-2 sm:gap-3">
           <div class="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-lg">
             <span class="text-[11px] font-semibold text-slate-300">Booklet:</span>
@@ -313,11 +380,11 @@
           </div>
 
           <div class="flex items-center gap-2 bg-slate-800 px-3 py-1 rounded-lg text-xs">
-            <span class="text-emerald-400 font-bold" title="Correct (+4)">✓ <span id="ovCorrectCount">0</span></span>
+            <span class="text-emerald-400 font-bold">✓ <span id="ovCorrectCount">0</span></span>
             <span class="text-slate-500">|</span>
-            <span class="text-rose-400 font-bold" title="Wrong (-1)">✗ <span id="ovWrongCount">0</span></span>
+            <span class="text-rose-400 font-bold">✗ <span id="ovWrongCount">0</span></span>
             <span class="text-slate-500">|</span>
-            <span class="text-slate-300 font-semibold" title="Unattempted (0)">– <span id="ovSkipCount">25</span></span>
+            <span class="text-slate-300 font-semibold">– <span id="ovSkipCount">25</span></span>
             <span class="text-slate-500">|</span>
             <span class="text-amber-300 font-extrabold text-sm">Marks: <span id="ovNetMarks">0</span></span>
           </div>
@@ -327,12 +394,10 @@
       </div>
     </div>
 
-    <!-- Scrollable Questions List matching Candidate's Physical Booklet -->
     <div class="flex-1 overflow-y-auto px-3 sm:px-4 py-4">
       <div class="max-w-4xl mx-auto space-y-2.5" id="ovQuestionsContainer"></div>
     </div>
 
-    <!-- Sticky Bottom Action Bar -->
     <div class="bg-white border-t border-slate-200 px-4 py-3 shadow-inner">
       <div class="max-w-4xl mx-auto flex items-center justify-between gap-3">
         <button onclick="clearOverlaySelections()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-xs">Clear All Ticks</button>
@@ -350,8 +415,8 @@
   <div id="bulkModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl">
       <h3 class="text-base font-extrabold text-slate-800">Bulk Import Applicants</h3>
-      <p class="text-xs text-slate-500">Paste rows from Excel/CSV in the format: <code class="bg-slate-100 px-1 rounded">FormNo, StudentName, FatherName, Booklet</code> (one student per line).</p>
-      <textarea id="bulkTextarea" rows="7" placeholder="2026-005, Ananya Roy, Bikash Roy, A&#10;2026-006, Sourav Das, Tapan Das, B" class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono"></textarea>
+      <p class="text-xs text-slate-500">Paste rows from Excel/CSV in the format: <code class="bg-slate-100 px-1 rounded">FormNo, StudentName, FatherName, Gender (Boy/Girl), Booklet</code></p>
+      <textarea id="bulkTextarea" rows="7" placeholder="2026-005, Ananya Roy, Bikash Roy, Girl, A&#10;2026-006, Sourav Das, Tapan Das, Boy, B" class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono"></textarea>
       <div class="flex justify-end gap-2">
         <button onclick="closeBulkModal()" class="px-4 py-2 bg-slate-100 rounded-lg text-xs font-semibold">Cancel</button>
         <button onclick="submitBulkStudents()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-xs font-bold">Import All</button>
@@ -363,7 +428,7 @@
   <div id="printArea" class="hidden"></div>
 
   <script>
-    /* ==================== QUESTION BANK & EXACT BOOKLET MAPPINGS (A, B, C, D) ==================== */
+    /* ==================== QUESTION BANK & BOOKLET MAPPINGS (A, B, C, D) ==================== */
     const QUESTION_BANK = {
       1:  { q: "[গণিত] ১ কেজি তুলো এবং ১ কেজি লোহার মধ্যে কোনটির ওজন বেশি?", opts: ["১ কেজি লোহা", "১ কেজি তুলো", "দুটির ওজন সমান", "বলা সম্ভব নয়"], ans: "C" },
       2:  { q: "[বাংলা] 'আকাশ' শব্দের একটি সমার্থক শব্দ নিচের কোনটি?", opts: ["জলধি", "গগন", "ধরণী", "পবন"], ans: "B" },
@@ -392,7 +457,6 @@
       25: { q: "[সাধারণ জ্ঞান] ভারতের জাতীয় সংগীত 'জনগণমন' কে রচনা করেছেন?", opts: ["কাজী নজরুল ইসলাম", "রবীন্দ্রনাথ ঠাকুর", "বঙ্কিমচন্দ্র চট্টোপাধ্যায়", "সুকুমার রায়"], ans: "B" }
     };
 
-    // Exact question sequence matching Booklet A, B, C, and D PDFs
     const BOOKLET_ORDERS = {
       A: [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25],
       B: [3, 5, 2, 7, 1, 11, 8, 4, 6, 9, 10, 15, 12, 17, 14, 19, 16, 13, 22, 25, 23, 20, 21, 18, 24],
@@ -406,6 +470,7 @@
       schoolName: "PATKABARI HIGH SCHOOL (H.S.)",
       schoolLogo: "",
       publicStudents: [],
+      publicGenderFilter: "ALL",
       adminPin: "",
       adminData: null,
       examinerPin: "",
@@ -413,10 +478,13 @@
       examinerId: "",
       examinerData: null,
       pendingMarks: {},
-      // Overlay state
+      // Registration Overlay state
+      regGender: "Boy",
+      regBooklet: "A",
+      // Booklet Overlay state
       overlayCandidate: null,
       overlayBooklet: "A",
-      overlaySelections: {} // { questionPos1to25: "A" | "B" | "C" | "D" }
+      overlaySelections: {}
     };
 
     function showLoader(show) {
@@ -495,7 +563,8 @@
         } else {
           closedEl.classList.add("hidden");
           openEl.classList.remove("hidden");
-          document.getElementById("publicTotalCount").textContent = state.publicStudents.length;
+          document.getElementById("publicBoysCount").textContent = state.publicStudents.filter(s => s.gender === "Boy").length;
+          document.getElementById("publicGirlsCount").textContent = state.publicStudents.filter(s => s.gender === "Girl").length;
           renderPublicTable();
         }
       } catch (e) {
@@ -503,15 +572,28 @@
       }
     }
 
+    function setPublicGenderFilter(g) {
+      state.publicGenderFilter = g;
+      ["ALL", "Boy", "Girl"].forEach(key => {
+        const btn = document.getElementById(`pubFilter${key}`);
+        btn.className = key === g
+          ? "px-3 py-1.5 rounded-md text-xs font-bold bg-white text-slate-900 shadow-2xs"
+          : "px-3 py-1.5 rounded-md text-xs font-bold text-slate-600";
+      });
+      renderPublicTable();
+    }
+
     function renderPublicTable() {
       const q = (document.getElementById("publicSearchInput").value || "").toLowerCase();
       const tbody = document.getElementById("publicTableBody");
-      const filtered = state.publicStudents.filter(s =>
-        s.formNo.toLowerCase().includes(q) || s.studentName.toLowerCase().includes(q)
-      );
+      const filtered = state.publicStudents.filter(s => {
+        const matchesGender = state.publicGenderFilter === "ALL" || s.gender === state.publicGenderFilter;
+        const matchesQuery = s.formNo.toLowerCase().includes(q) || s.studentName.toLowerCase().includes(q);
+        return matchesGender && matchesQuery;
+      });
 
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 text-sm">No matching student record found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-slate-400 text-sm">No matching student record found.</td></tr>`;
         return;
       }
 
@@ -520,12 +602,104 @@
           <td class="py-3 px-3 text-center">
             <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-900 font-extrabold rounded-full text-xs">Roll #${s.newRoll}</span>
           </td>
+          <td class="py-3 px-3 text-center">
+            <span class="inline-block px-2.5 py-0.5 bg-indigo-100 text-indigo-900 font-extrabold rounded text-xs">Sec ${escapeHtml(s.section || "-")}</span>
+          </td>
           <td class="py-3 px-3 font-mono font-semibold text-slate-700">${escapeHtml(s.formNo)}</td>
           <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(s.studentName)}</td>
           <td class="py-3 px-3 text-slate-600">${escapeHtml(s.fatherName)}</td>
+          <td class="py-3 px-3 text-center">
+            <span class="px-2 py-0.5 rounded-full text-[11px] font-bold ${s.gender === 'Girl' ? 'bg-pink-100 text-pink-800' : 'bg-sky-100 text-sky-800'}">${escapeHtml(s.gender)}</span>
+          </td>
           <td class="py-3 px-3 text-center font-extrabold text-indigo-700">${s.marks}</td>
         </tr>
       `).join("");
+    }
+
+    /* ================= REGISTRATION OVERLAY LOGIC ================= */
+    function openRegisterOverlay(existingStudent = null) {
+      if (existingStudent) {
+        document.getElementById("regOverlayTitle").textContent = "Edit Candidate Details";
+        document.getElementById("regFormNo").value = existingStudent.formNo;
+        document.getElementById("regStudentName").value = existingStudent.studentName;
+        document.getElementById("regFatherName").value = existingStudent.fatherName || "";
+        selectRegGender(existingStudent.gender || "Boy");
+        selectRegBooklet(existingStudent.booklet || "A");
+      } else {
+        document.getElementById("regOverlayTitle").textContent = "Register New Student";
+        document.getElementById("regFormNo").value = "";
+        document.getElementById("regStudentName").value = "";
+        document.getElementById("regFatherName").value = "";
+        selectRegGender("Boy");
+        selectRegBooklet("A");
+      }
+      const ov = document.getElementById("registerOverlay");
+      ov.classList.remove("hidden");
+      ov.classList.add("flex");
+      setTimeout(() => document.getElementById("regFormNo").focus(), 100);
+    }
+
+    function closeRegisterOverlay() {
+      const ov = document.getElementById("registerOverlay");
+      ov.classList.add("hidden");
+      ov.classList.remove("flex");
+    }
+
+    function selectRegGender(gender) {
+      state.regGender = gender;
+      const boyBtn = document.getElementById("btnGenderBoy");
+      const girlBtn = document.getElementById("btnGenderGirl");
+      if (gender === "Boy") {
+        boyBtn.className = "py-3 px-4 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold text-sm flex items-center justify-center gap-2 transition";
+        girlBtn.className = "py-3 px-4 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-sm flex items-center justify-center gap-2 transition";
+      } else {
+        girlBtn.className = "py-3 px-4 rounded-xl border-2 border-pink-600 bg-pink-50 text-pink-900 font-extrabold text-sm flex items-center justify-center gap-2 transition";
+        boyBtn.className = "py-3 px-4 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-sm flex items-center justify-center gap-2 transition";
+      }
+    }
+
+    function selectRegBooklet(bkl) {
+      state.regBooklet = bkl;
+      ["A", "B", "C", "D"].forEach(set => {
+        const btn = document.getElementById(`btnBkl${set}`);
+        btn.className = set === bkl
+          ? "py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-extrabold text-xs"
+          : "py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs";
+      });
+    }
+
+    async function saveStudentFromOverlay(keepOpen) {
+      const formNo = document.getElementById("regFormNo").value.trim().toUpperCase();
+      const studentName = document.getElementById("regStudentName").value.trim();
+      const fatherName = document.getElementById("regFatherName").value.trim();
+      if (!formNo || !studentName) return showToast("Form Number and Student Name are required.", true);
+
+      try {
+        const data = await callApi({
+          action: "addStudent",
+          pin: state.adminPin,
+          formNo,
+          studentName,
+          fatherName,
+          gender: state.regGender,
+          booklet: state.regBooklet
+        });
+        syncAdminUI(data);
+        showToast(`Saved ${studentName} (${state.regGender}, Set ${state.regBooklet})`);
+        if (keepOpen) {
+          document.getElementById("regFormNo").value = "";
+          document.getElementById("regStudentName").value = "";
+          document.getElementById("regFatherName").value = "";
+          // Rotate booklet automatically A->B->C->D for next candidate
+          const nextMap = { A: "B", B: "C", C: "D", D: "A" };
+          selectRegBooklet(nextMap[state.regBooklet] || "A");
+          document.getElementById("regFormNo").focus();
+        } else {
+          closeRegisterOverlay();
+        }
+      } catch (e) {
+        showToast(e.message, true);
+      }
     }
 
     /* ================= EXAMINER LOGIC ================= */
@@ -588,9 +762,10 @@
           <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between gap-2.5">
             <div class="flex items-start justify-between gap-2">
               <div class="min-w-0">
-                <div class="flex items-center gap-2">
+                <div class="flex flex-wrap items-center gap-1.5">
                   <span class="px-2 py-0.5 bg-slate-100 text-slate-800 font-mono text-xs font-bold rounded">${escapeHtml(s.formNo)}</span>
-                  ${s.booklet ? `<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 text-[11px] font-extrabold rounded">Booklet ${escapeHtml(s.booklet)}</span>` : ""}
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${s.gender === 'Girl' ? 'bg-pink-100 text-pink-800' : 'bg-sky-100 text-sky-800'}">${escapeHtml(s.gender)}</span>
+                  ${s.booklet ? `<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 text-[11px] font-extrabold rounded">Set ${escapeHtml(s.booklet)}</span>` : ""}
                 </div>
                 <div class="font-bold text-sm text-slate-900 truncate mt-1">${escapeHtml(s.studentName)}</div>
                 <div class="text-xs text-slate-500 truncate">C/O: ${escapeHtml(s.fatherName)}</div>
@@ -665,7 +840,7 @@
       }
     }
 
-    /* ================= CANDIDATE BOOKLET EVALUATION OVERLAY LOGIC ================= */
+    /* ================= CANDIDATE BOOKLET EVALUATION OVERLAY ================= */
     function openBookletOverlay(formNo) {
       const student = state.examinerData.students.find(s => s.formNo === formNo);
       if (!student) return;
@@ -678,6 +853,10 @@
 
       document.getElementById("ovFormNo").textContent = student.formNo;
       document.getElementById("ovStudentName").textContent = student.studentName;
+      const gBadge = document.getElementById("ovGenderBadge");
+      gBadge.textContent = student.gender;
+      gBadge.className = `px-2 py-0.5 rounded-full text-[10px] font-extrabold ${student.gender === 'Girl' ? 'bg-pink-500 text-white' : 'bg-sky-500 text-slate-950'}`;
+
       document.getElementById("ovFatherName").textContent = `Father's Name: ${student.fatherName}`;
       document.getElementById("ovBookletSelect").value = state.overlayBooklet;
 
@@ -718,7 +897,7 @@
         return showToast("Marks entry is locked by Admin.", true);
       }
       if (state.overlaySelections[qPos] === optLetter) {
-        delete state.overlaySelections[qPos]; // Deselect if tapped again
+        delete state.overlaySelections[qPos];
       } else {
         state.overlaySelections[qPos] = optLetter;
       }
@@ -765,7 +944,7 @@
           return `
             <button type="button"
               onclick="toggleOptionTick(${qPos}, '${letter}')"
-              class="flex items-center gap-2 px-3 py-2 rounded-lg border text-left text-xs font-semibold transition ${btnStyle}">
+              class="flex items-center gap-2 px-3 py-2.5 rounded-lg border text-left text-xs font-semibold transition ${btnStyle}">
               <span class="text-sm leading-none">${checkIcon}</span>
               <span><b>(${letter})</b> ${escapeHtml(optText)}</span>
             </button>
@@ -790,20 +969,14 @@
 
     function recalculateOverlayScore() {
       const order = BOOKLET_ORDERS[state.overlayBooklet] || BOOKLET_ORDERS.A;
-      let correct = 0;
-      let wrong = 0;
-      let skipped = 0;
+      let correct = 0, wrong = 0, skipped = 0;
 
       order.forEach((bankId, idx) => {
         const qPos = idx + 1;
         const chosen = state.overlaySelections[qPos];
-        if (!chosen) {
-          skipped++;
-        } else if (chosen === QUESTION_BANK[bankId].ans) {
-          correct++;
-        } else {
-          wrong++;
-        }
+        if (!chosen) skipped++;
+        else if (chosen === QUESTION_BANK[bankId].ans) correct++;
+        else wrong++;
       });
 
       const netMarks = (correct * 4) - (wrong * 1);
@@ -875,12 +1048,12 @@
         lblM.textContent = "Status: UNLOCKED (Examiners Can Edit)";
         lblM.className = "text-xs mt-1 font-bold text-emerald-600";
         btnM.textContent = "Lock Marks Entry";
-        btnM.className = "mt-3 w-full py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white";
+        btnM.className = "mt-3 w-full py-2.5 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white";
       } else {
         lblM.textContent = "Status: LOCKED";
         lblM.className = "text-xs mt-1 font-bold text-rose-600";
         btnM.textContent = "Unlock Marks Entry";
-        btnM.className = "mt-3 w-full py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white";
+        btnM.className = "mt-3 w-full py-2.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white";
       }
 
       const lblP = document.getElementById("lblPublishStatus");
@@ -889,12 +1062,12 @@
         lblP.textContent = "Status: LIVE (Visible to Public)";
         lblP.className = "text-xs mt-1 font-bold text-emerald-600";
         btnP.textContent = "Unpublish / Hide Result";
-        btnP.className = "mt-3 w-full py-2 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-800 text-white";
+        btnP.className = "mt-3 w-full py-2.5 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-800 text-white";
       } else {
         lblP.textContent = "Status: HIDDEN (Private)";
         lblP.className = "text-xs mt-1 font-bold text-rose-600";
         btnP.textContent = "Publish Result Live";
-        btnP.className = "mt-3 w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white";
+        btnP.className = "mt-3 w-full py-2.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white";
       }
 
       renderAdminTable();
@@ -903,7 +1076,9 @@
     function renderAdminTable() {
       const q = (document.getElementById("adminSearch").value || "").toLowerCase();
       const students = state.adminData.students || [];
-      document.getElementById("adminCountBadge").textContent = `Total Applicants: ${students.length}`;
+      const boysCnt = students.filter(s => s.gender === "Boy").length;
+      const girlsCnt = students.filter(s => s.gender === "Girl").length;
+      document.getElementById("adminCountBadge").textContent = `Total: ${students.length} (Boys: ${boysCnt}, Girls: ${girlsCnt})`;
 
       const filtered = students.filter(s =>
         s.formNo.toLowerCase().includes(q) || s.studentName.toLowerCase().includes(q)
@@ -914,42 +1089,22 @@
           <td class="py-2 px-3 font-mono font-bold">${escapeHtml(s.formNo)}</td>
           <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtml(s.studentName)}</td>
           <td class="py-2 px-3 text-slate-600">${escapeHtml(s.fatherName)}</td>
+          <td class="py-2 px-3 text-center">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.gender === 'Girl' ? 'bg-pink-100 text-pink-800' : 'bg-sky-100 text-sky-800'}">${escapeHtml(s.gender)}</span>
+          </td>
           <td class="py-2 px-3 text-center font-bold">${escapeHtml(s.booklet || "-")}</td>
           <td class="py-2 px-3 text-center font-extrabold text-indigo-700">${s.marks !== "" ? s.marks : "-"}</td>
           <td class="py-2 px-3 text-center">
             <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.status === 'Present' ? 'bg-emerald-100 text-emerald-800' : s.status === 'Absent' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'}">${escapeHtml(s.status || "Pending")}</span>
           </td>
           <td class="py-2 px-3 text-center font-extrabold text-emerald-700">${s.newRoll !== "" ? `#${s.newRoll}` : "-"}</td>
-          <td class="py-2 px-3 text-[11px] text-slate-500">${escapeHtml(s.updatedBy || "-")}</td>
-          <td class="py-2 px-3 text-center">
-            <button onclick="deleteApplicant('${escapeHtml(s.formNo)}')" class="text-rose-600 hover:underline font-semibold">Delete</button>
+          <td class="py-2 px-3 text-center font-extrabold text-indigo-800">${s.section ? `Sec ${escapeHtml(s.section)}` : "-"}</td>
+          <td class="py-2 px-3 text-center whitespace-nowrap space-x-2">
+            <button onclick='openRegisterOverlay(${JSON.stringify(s).replace(/'/g, "&#39;")})' class="text-indigo-600 hover:underline font-semibold">Edit</button>
+            <button onclick="deleteApplicant('${escapeHtml(s.formNo)}')" class="text-rose-600 hover:underline font-semibold">Del</button>
           </td>
         </tr>
       `).join("");
-    }
-
-    async function addSingleStudent() {
-      const formNo = document.getElementById("inFormNo").value.trim();
-      const studentName = document.getElementById("inStudentName").value.trim();
-      const fatherName = document.getElementById("inFatherName").value.trim();
-      const booklet = document.getElementById("inBooklet").value.trim().toUpperCase();
-      if (!formNo || !studentName) return showToast("Form No. and Student Name required.", true);
-
-      try {
-        const data = await callApi({
-          action: "addStudent",
-          pin: state.adminPin,
-          formNo, studentName, fatherName, booklet
-        });
-        syncAdminUI(data);
-        document.getElementById("inFormNo").value = "";
-        document.getElementById("inStudentName").value = "";
-        document.getElementById("inFatherName").value = "";
-        document.getElementById("inBooklet").value = "";
-        showToast("Applicant saved to Google Sheet.");
-      } catch (e) {
-        showToast(e.message, true);
-      }
     }
 
     async function deleteApplicant(formNo) {
@@ -997,7 +1152,7 @@
       try {
         const data = await callApi({ action: "generateRanks", pin: state.adminPin });
         syncAdminUI(data);
-        showToast("Merit Ranks & Class V New Rolls generated and saved!");
+        showToast("Gender-wise Merit Ranks & Sections (A/B/C/D) generated!");
       } catch (e) {
         showToast(e.message, true);
       }
@@ -1038,7 +1193,8 @@
           formNo: (parts[0] || "").trim(),
           studentName: (parts[1] || "").trim(),
           fatherName: (parts[2] || "").trim(),
-          booklet: (parts[3] || "").trim().toUpperCase()
+          gender: (parts[3] || "Boy").trim(),
+          booklet: (parts[4] || "").trim().toUpperCase()
         };
       }).filter(x => x.formNo && x.studentName);
 
@@ -1077,7 +1233,9 @@
                 <span style="font-size:9px;font-weight:800;background:#0f172a;color:#fff;padding:1px 5px;border-radius:3px;">
                   FORM: ${escapeHtml(s.formNo)}
                 </span>
-                ${s.booklet ? `<span style="font-size:8.5px;font-weight:800;border:1px solid #0f172a;padding:0.5px 4px;border-radius:3px;">SET: ${escapeHtml(s.booklet)}</span>` : ""}
+                <span style="font-size:8px;font-weight:800;border:1px solid #0f172a;padding:0.5px 4px;border-radius:3px;">
+                  ${escapeHtml(s.gender.toUpperCase())}${s.booklet ? ` | SET: ${escapeHtml(s.booklet)}` : ""}
+                </span>
               </div>
               <div style="font-size:10px;font-weight:800;color:#000;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
                 ${escapeHtml(s.studentName)}
