@@ -13,12 +13,8 @@
       body * { visibility: hidden; }
       #scorecardArea, #scorecardArea * { visibility: visible; }
       #scorecardArea {
-        position: absolute;
-        left: 0;
-        top: 0;
-        width: 100%;
-        box-shadow: none !important;
-        border: 2px solid #0f172a !important;
+        position: absolute; left: 0; top: 0; width: 100%;
+        box-shadow: none !important; border: 2px solid #0f172a !important;
       }
       .no-print { display: none !important; }
     }
@@ -28,10 +24,9 @@
 
   <!-- PASTE YOUR DEPLOYED APPS SCRIPT WEB APP URL BELOW -->
   <script>
-    const API_URL = "YOUR_APPS_SCRIPT_WEB_APP_URL";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxLvEqMIBmaLnGDod9ysqya4Ig2jChhMbTEPI-p1uYo-wrUC3debTybUsWatLBJenkVfA/exec";
   </script>
 
-  <!-- SCHOOL HEADER -->
   <header class="bg-slate-900 text-white shadow-md">
     <div class="max-w-3xl mx-auto px-4 py-4 flex items-center gap-3.5">
       <img id="schoolLogo" src="" alt="School Logo" class="w-12 h-12 rounded-full object-cover bg-white p-0.5 hidden shrink-0" />
@@ -42,10 +37,8 @@
     </div>
   </header>
 
-  <!-- MAIN CONTENT -->
   <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 sm:py-10 space-y-6">
 
-    <!-- RESULT NOT PUBLISHED NOTICE -->
     <div id="unpublishedBox" class="bg-white border border-amber-200 rounded-2xl p-8 text-center shadow-sm hidden">
       <div class="w-14 h-14 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold">⏳</div>
       <h2 class="text-xl font-extrabold text-slate-800">Result Not Published Yet</h2>
@@ -57,12 +50,11 @@
       </button>
     </div>
 
-    <!-- SEARCH FORM CARD -->
     <div id="searchCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-4 hidden">
       <div>
         <span class="inline-block px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[11px] font-extrabold uppercase tracking-wider">Result Published</span>
-        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Check Admission Result & Class V New Roll</h2>
-        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Enter your Application Form Number exactly as printed on your seat sticker / receipt.</p>
+        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Check Admission Result, Roll & Section</h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Enter your Application Form Number to view your Class V New Roll and Allotted Section.</p>
       </div>
 
       <form onsubmit="handleSearch(event)" class="flex flex-col sm:flex-row gap-2.5">
@@ -84,9 +76,7 @@
       <div id="searchError" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-semibold"></div>
     </div>
 
-    <!-- CANDIDATE RESULT SCORECARD -->
     <div id="scorecardArea" class="bg-white rounded-2xl shadow-md border-2 border-slate-800 overflow-hidden hidden">
-      <!-- Card Top Banner -->
       <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <img id="cardLogo" src="" alt="Logo" class="w-10 h-10 rounded-full bg-white p-0.5 object-cover hidden" />
@@ -98,7 +88,6 @@
         <span id="cardStatusBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500 text-slate-950">SELECTED</span>
       </div>
 
-      <!-- Candidate Details -->
       <div class="p-5 sm:p-6 space-y-5">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
           <div>
@@ -106,8 +95,8 @@
             <div id="resFormNo" class="text-base font-mono font-extrabold text-slate-900 mt-0.5">—</div>
           </div>
           <div>
-            <div class="text-[11px] uppercase font-bold text-slate-400">Question Booklet Set</div>
-            <div id="resBooklet" class="text-base font-extrabold text-indigo-700 mt-0.5">—</div>
+            <div class="text-[11px] uppercase font-bold text-slate-400">Gender & Booklet Set</div>
+            <div id="resGenderBooklet" class="text-base font-extrabold text-indigo-700 mt-0.5">—</div>
           </div>
           <div>
             <div class="text-[11px] uppercase font-bold text-slate-400">Candidate's Name</div>
@@ -119,20 +108,24 @@
           </div>
         </div>
 
-        <!-- Marks & New Roll Highlight Boxes -->
-        <div class="grid grid-cols-2 gap-3 sm:gap-4">
-          <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
-            <div class="text-[11px] uppercase font-bold text-indigo-600">Obtained Marks (Out of 100)</div>
-            <div id="resMarks" class="text-2xl sm:text-3xl font-black text-indigo-900 mt-1">—</div>
+        <!-- 3 Highlight Boxes: Marks | Class V New Roll | Allotted Section -->
+        <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
+          <div class="p-3.5 sm:p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
+            <div class="text-[10px] sm:text-[11px] uppercase font-bold text-indigo-600">Obtained Marks</div>
+            <div id="resMarks" class="text-xl sm:text-3xl font-black text-indigo-900 mt-1">—</div>
           </div>
-          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
-            <div class="text-[11px] uppercase font-bold text-emerald-700">Class V New Roll (Rank)</div>
-            <div id="resNewRoll" class="text-2xl sm:text-3xl font-black text-emerald-900 mt-1">—</div>
+          <div class="p-3.5 sm:p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
+            <div class="text-[10px] sm:text-[11px] uppercase font-bold text-emerald-700">Class V Roll</div>
+            <div id="resNewRoll" class="text-xl sm:text-3xl font-black text-emerald-900 mt-1">—</div>
+          </div>
+          <div class="p-3.5 sm:p-4 rounded-xl bg-amber-50 border border-amber-200 text-center">
+            <div class="text-[10px] sm:text-[11px] uppercase font-bold text-amber-700">Allotted Section</div>
+            <div id="resSection" class="text-xl sm:text-3xl font-black text-amber-900 mt-1">—</div>
           </div>
         </div>
 
         <p class="text-[11px] text-slate-500 text-center">
-          Merit Rank & Class V Roll allotted based on Obtained Marks (1st Priority) and Alphabetical Order (Tie-Breaker).
+          Gender-Wise Merit Allotment: Boys (Odd Roll → Sec A, Even Roll → Sec C) | Girls (Odd Roll → Sec B, Even Roll → Sec D).
         </p>
 
         <div class="flex justify-center gap-3 pt-2 no-print">
@@ -232,7 +225,7 @@
 
         const s = res.student;
         document.getElementById("resFormNo").textContent = s.formNo;
-        document.getElementById("resBooklet").textContent = s.booklet ? `Set ${s.booklet}` : "—";
+        document.getElementById("resGenderBooklet").textContent = `${s.gender}${s.booklet ? ` | Set ${s.booklet}` : ""}`;
         document.getElementById("resStudentName").textContent = s.studentName;
         document.getElementById("resFatherName").textContent = s.fatherName || "—";
 
@@ -242,11 +235,13 @@
           badge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500 text-white";
           document.getElementById("resMarks").textContent = s.status === "Absent" ? "ABSENT" : "—";
           document.getElementById("resNewRoll").textContent = "—";
+          document.getElementById("resSection").textContent = "—";
         } else {
-          badge.textContent = "RANKED / MERIT LIST";
+          badge.textContent = "SELECTED / RANKED";
           badge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-400 text-slate-950";
           document.getElementById("resMarks").textContent = s.marks;
           document.getElementById("resNewRoll").textContent = `#${s.newRoll}`;
+          document.getElementById("resSection").textContent = s.section ? `Sec ${s.section}` : "—";
         }
 
         card.classList.remove("hidden");
