@@ -57,7 +57,7 @@
 
   <!-- PASTE YOUR DEPLOYED APPS SCRIPT WEB APP URL BELOW -->
   <script>
-    const API_URL = "YOUR_APPS_SCRIPT_WEB_APP_URL";
+    const API_URL = "https://script.google.com/macros/s/AKfycbxLvEqMIBmaLnGDod9ysqya4Ig2jChhMbTEPI-p1uYo-wrUC3debTybUsWatLBJenkVfA/exec";
   </script>
 
   <!-- TOP NAVIGATION BAR -->
