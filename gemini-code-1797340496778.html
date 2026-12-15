@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Patkabari High School (H.S.) — Class V Admission Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body { font-family: 'Inter', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+
+    /* EXACT A4 PRINT LAYOUT FOR 7 ROWS x 3 COLS = 21 BENCH STICKERS PER PAGE */
+    @media print {
+      @page {
+        size: A4 portrait;
+        margin: 6mm;
+      }
+      body * {
+        visibility: hidden;
+      }
+      #printArea, #printArea * {
+        visibility: visible;
+      }
+      #printArea {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 198mm;
+        background: #ffffff !important;
+      }
+      .sticker-page {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        grid-template-rows: repeat(7, 39.2mm);
+        gap: 1.5mm;
+        page-break-after: always;
+        width: 100%;
+      }
+      .sticker-page:last-child {
+        page-break-after: auto;
+      }
+      .sticker-card {
+        border: 1.2px solid #1e293b;
+        border-radius: 4px;
+        padding: 2mm 2.5mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-sizing: border-box;
+        overflow: hidden;
+        background: #fff;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- PASTE YOUR DEPLOYED APPS SCRIPT WEB APP URL BELOW -->
+  <script>
+    const API_URL = "YOUR_APPS_SCRIPT_WEB_APP_URL";
+  </script>
+
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <img id="navLogo" src="" alt="Logo" class="w-10 h-10 rounded-full object-cover bg-white p-0.5 hidden shrink-0" />
+        <div class="truncate">
+          <h1 id="navSchoolName" class="text-base sm:text-lg font-extrabold tracking-tight truncate">PATKABARI HIGH SCHOOL (H.S.)</h1>
+          <p class="text-xs text-slate-300">Class V Admission Test & Merit Portal</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button onclick="switchTab('public')" id="btnTabPublic" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white">Result</button>
+        <button onclick="switchTab('examiner')" id="btnTabExaminer" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Examiner</button>
+        <button onclick="switchTab('admin')" id="btnTabAdmin" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Admin</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- GLOBAL LOADER & TOAST -->
+  <div id="loader" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center">
+    <div class="bg-white px-6 py-4 rounded-xl shadow-xl flex items-center gap-3">
+      <div class="w-5 h-5 border-2 border-indigo-600 border-t-transparent rounded-full animate-spin"></div>
+      <span class="text-sm font-semibold text-slate-700">Syncing with Google Sheet...</span>
+    </div>
+  </div>
+
+  <div id="toast" class="fixed bottom-5 right-5 left-5 sm:left-auto sm:w-96 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-2xl text-sm font-medium z-50 hidden"></div>
+
+  <!-- MAIN CONTENT -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 py-6">
+
+    <!-- ==================== 1. PUBLIC RESULT PORTAL ==================== -->
+    <section id="viewPublic" class="space-y-5">
+      <div id="publicClosedBanner" class="bg-white border border-amber-200 rounded-2xl p-8 text-center shadow-xs hidden">
+        <div class="w-14 h-14 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold">⏳</div>
+        <h2 class="text-xl font-bold text-slate-800">Admission Test Result Not Published Yet</h2>
+        <p class="text-sm text-slate-500 mt-1 max-w-md mx-auto">The Class V Admission Merit List & New Roll Numbers will appear here automatically once published by the school administration.</p>
+        <button onclick="loadPublicData()" class="mt-4 px-4 py-2 bg-slate-900 text-white text-xs font-semibold rounded-lg">Refresh Status</button>
+      </div>
+
+      <div id="publicOpenSection" class="space-y-4 hidden">
+        <div class="bg-gradient-to-r from-emerald-700 to-teal-700 text-white rounded-2xl p-5 shadow-sm">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="inline-block px-2.5 py-0.5 bg-white/20 rounded-full text-xs font-semibold mb-1">OFFICIAL MERIT LIST</span>
+              <h2 class="text-xl font-extrabold">Class V Admission — Selected Merit & New Roll List</h2>
+              <p class="text-xs text-emerald-100 mt-0.5">Ranked by Obtained Marks (1st Priority) & Alphabetical Order (Tie-Breaker)</p>
+            </div>
+            <div class="bg-white/15 px-4 py-2 rounded-xl text-center">
+              <div id="publicTotalCount" class="text-2xl font-extrabold">0</div>
+              <div class="text-[11px] uppercase tracking-wider text-emerald-100">Ranked Students</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="bg-white p-3 rounded-xl shadow-xs border border-slate-200 flex flex-col sm:flex-row gap-2">
+          <input type="text" id="publicSearchInput" oninput="renderPublicTable()" placeholder="Search by Form No. or Student Name..." class="flex-1 px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-emerald-600" />
+          <button onclick="loadPublicData()" class="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-sm">Refresh</button>
+        </div>
+
+        <div class="bg-white rounded-xl shadow-xs border border-slate-200 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-800 text-white text-xs uppercase">
+                  <th class="py-3 px-3 text-center">Class V New Roll (Rank)</th>
+                  <th class="py-3 px-3">Form No.</th>
+                  <th class="py-3 px-3">Student's Name</th>
+                  <th class="py-3 px-3">Father's Name</th>
+                  <th class="py-3 px-3 text-center">Obtained Marks</th>
+                </tr>
+              </thead>
+              <tbody id="publicTableBody" class="divide-y divide-slate-200 text-sm"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 2. EXAMINER PORTAL ==================== -->
+    <section id="viewExaminer" class="hidden space-y-5">
+      <!-- Verified Personal PIN Login -->
+      <div id="examinerLoginCard" class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-extrabold text-slate-800">Examiner Marks Entry Login</h2>
+        <p class="text-xs text-slate-500 mt-1">Enter your personal Examiner PIN assigned by Admin (5-attempt brute-force protection active).</p>
+        <div class="space-y-3 mt-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Personal Examiner PIN</label>
+            <input type="password" id="examinerPinInput" placeholder="Enter your personal PIN" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <button onclick="loginExaminer()" class="w-full py-2.5 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-sm">Verify & Open Marks Sheet</button>
+        </div>
+      </div>
+
+      <!-- Examiner Workspace -->
+      <div id="examinerWorkspace" class="hidden space-y-4">
+        <div id="examinerLockNotice" class="bg-rose-50 border border-rose-200 text-rose-800 p-4 rounded-xl text-sm font-semibold hidden">
+          🔒 Marks entry is currently LOCKED by Admin. You can view records, but cannot save changes until Admin unlocks permission.
+        </div>
+
+        <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base font-extrabold text-slate-800">Enter Obtained Marks (Full Marks: 100)</h2>
+              <span id="examinerBadge" class="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-full text-[11px] font-bold"></span>
+            </div>
+            <p class="text-xs text-slate-500 mt-0.5">All mark changes are logged under your verified Examiner ID.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="loadExaminerData()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs">Reload</button>
+            <button id="btnSaveExaminerMarks" onclick="saveExaminerMarks()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-xs">Save All Marks</button>
+          </div>
+        </div>
+
+        <input type="text" id="examinerSearch" oninput="renderExaminerList()" placeholder="Filter by Form No. or Student Name..." class="w-full px-3.5 py-2.5 bg-white border border-slate-300 rounded-xl text-sm" />
+
+        <div id="examinerCardsContainer" class="grid grid-cols-1 md:grid-cols-2 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. ADMIN PORTAL ==================== -->
+    <section id="viewAdmin" class="hidden space-y-5">
+      <!-- Admin Login -->
+      <div id="adminLoginCard" class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
+        <h2 class="text-lg font-extrabold text-slate-800">Admin Control Panel Login</h2>
+        <p class="text-xs text-slate-500 mt-1">Manage applicants, seat bench stickers, examiner locks, ranking & result publication.</p>
+        <div class="space-y-3 mt-4">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">Admin Password / PIN</label>
+            <input type="password" id="adminPinInput" placeholder="Enter Admin PIN" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-lg text-sm" />
+          </div>
+          <button onclick="loginAdmin()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-sm">Unlock Admin Dashboard</button>
+        </div>
+      </div>
+
+      <!-- Admin Workspace -->
+      <div id="adminWorkspace" class="hidden space-y-5">
+
+        <!-- 3-Step Workflow Controls -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-bold uppercase text-slate-400">Step 1: Examiner Access</div>
+              <h3 class="text-sm font-extrabold text-slate-800 mt-0.5">Marks Entry Permission</h3>
+              <p id="lblMarksStatus" class="text-xs mt-1 font-semibold text-rose-600">Status: LOCKED</p>
+            </div>
+            <button id="btnToggleMarks" onclick="toggleMarksEntry()" class="mt-3 w-full py-2 rounded-lg text-xs font-bold bg-indigo-600 text-white">Unlock Marks Entry</button>
+          </div>
+
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-bold uppercase text-slate-400">Step 2: Merit & Roll</div>
+              <h3 class="text-sm font-extrabold text-slate-800 mt-0.5">Auto-Rank & Class V Roll</h3>
+              <p class="text-xs text-slate-500 mt-1">1st: Marks (Desc) → 2nd: Name (A–Z)</p>
+            </div>
+            <button onclick="generateRanks()" class="mt-3 w-full py-2 rounded-lg text-xs font-bold bg-amber-600 hover:bg-amber-700 text-white">Generate Rank & New Roll</button>
+          </div>
+
+          <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
+            <div>
+              <div class="text-xs font-bold uppercase text-slate-400">Step 3: Public Portal</div>
+              <h3 class="text-sm font-extrabold text-slate-800 mt-0.5">Public Result Visibility</h3>
+              <p id="lblPublishStatus" class="text-xs mt-1 font-semibold text-rose-600">Status: HIDDEN (Private)</p>
+            </div>
+            <button id="btnTogglePublish" onclick="togglePublishResult()" class="mt-3 w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 text-white">Publish Result Live</button>
+          </div>
+        </div>
+
+        <!-- Applicant Registration & A4 Sticker Generator -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h3 class="text-sm font-extrabold text-slate-800">Applicant Registration & Seat Stickers</h3>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="openBulkModal()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-lg text-xs font-bold">+ Bulk Paste / CSV</button>
+              <button onclick="printSeatStickers()" class="px-3.5 py-1.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-lg text-xs font-bold shadow-xs">🖨️ Print A4 Seat Stickers (7×3 = 21/Page)</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-5 gap-2">
+            <input type="text" id="inFormNo" placeholder="Form No. (e.g. 2026-005)" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+            <input type="text" id="inStudentName" placeholder="Student's Name" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+            <input type="text" id="inFatherName" placeholder="Father's Name" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+            <input type="text" id="inBooklet" placeholder="Booklet (A/B/C/D)" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+            <button onclick="addSingleStudent()" class="py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-lg text-xs">Save Applicant</button>
+          </div>
+        </div>
+
+        <!-- Branding & Authorized Examiners Overview -->
+        <details class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
+          <summary class="text-xs font-bold text-slate-700 cursor-pointer">⚙️ School Name, Logo URL & Authorized Examiners List</summary>
+          <div class="space-y-4 mt-3">
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <input type="text" id="cfgSchoolName" placeholder="School Name" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+              <input type="text" id="cfgSchoolLogo" placeholder="Direct Logo Image URL (https://...)" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+              <button onclick="saveBrandingSettings()" class="py-2 bg-indigo-600 text-white font-bold rounded-lg text-xs">Update Branding</button>
+            </div>
+            <div class="border-t border-slate-100 pt-3">
+              <div class="text-xs font-bold text-slate-700 mb-1.5">Registered Examiners (Manage PINs in 'Examiners' Sheet Tab):</div>
+              <div id="adminExaminerList" class="flex flex-wrap gap-2"></div>
+            </div>
+          </div>
+        </details>
+
+        <!-- Master Applicant Table -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <span id="adminCountBadge" class="text-xs font-bold text-slate-700">Total Applicants: 0</span>
+            <input type="text" id="adminSearch" oninput="renderAdminTable()" placeholder="Search Form No. or Name..." class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs w-full sm:w-64" />
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-800 text-white text-[11px] uppercase">
+                  <th class="py-2.5 px-3">Form No.</th>
+                  <th class="py-2.5 px-3">Student Name</th>
+                  <th class="py-2.5 px-3">Father's Name</th>
+                  <th class="py-2.5 px-3 text-center">Booklet</th>
+                  <th class="py-2.5 px-3 text-center">Marks</th>
+                  <th class="py-2.5 px-3 text-center">Status</th>
+                  <th class="py-2.5 px-3 text-center">New Roll</th>
+                  <th class="py-2.5 px-3">Verified By</th>
+                  <th class="py-2.5 px-3 text-center">Action</th>
+                </tr>
+              </thead>
+              <tbody id="adminTableBody" class="divide-y divide-slate-200 text-xs"></tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+  </main>
+
+  <!-- BULK IMPORT MODAL -->
+  <div id="bulkModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl">
+      <h3 class="text-base font-extrabold text-slate-800">Bulk Import Applicants</h3>
+      <p class="text-xs text-slate-500">Paste rows from Excel/CSV in the format: <code class="bg-slate-100 px-1 rounded">FormNo, StudentName, FatherName, Booklet</code> (one student per line).</p>
+      <textarea id="bulkTextarea" rows="7" placeholder="2026-005, Ananya Roy, Bikash Roy, A&#10;2026-006, Sourav Das, Tapan Das, B" class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono"></textarea>
+      <div class="flex justify-end gap-2">
+        <button onclick="closeBulkModal()" class="px-4 py-2 bg-slate-100 rounded-lg text-xs font-semibold">Cancel</button>
+        <button onclick="submitBulkStudents()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-xs font-bold">Import All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIDDEN A4 PRINT CONTAINER (21 STICKERS PER PAGE: 7 ROWS x 3 COLS) -->
+  <div id="printArea" class="hidden"></div>
+
+  <script>
+    let state = {
+      schoolName: "PATKABARI HIGH SCHOOL (H.S.)",
+      schoolLogo: "",
+      publicStudents: [],
+      adminPin: "",
+      adminData: null,
+      examinerPin: "",
+      examinerName: "",
+      examinerId: "",
+      examinerData: null,
+      pendingMarks: {}
+    };
+
+    function showLoader(show) {
+      const el = document.getElementById("loader");
+      el.classList.toggle("hidden", !show);
+      el.classList.toggle("flex", show);
+    }
+
+    function showToast(msg, isError = false) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.className = `fixed bottom-5 right-5 left-5 sm:left-auto sm:w-96 px-4 py-3 rounded-xl shadow-2xl text-sm font-semibold z-50 ${isError ? "bg-rose-700 text-white" : "bg-slate-900 text-white"}`;
+      t.classList.remove("hidden");
+      setTimeout(() => t.classList.add("hidden"), 3500);
+    }
+
+    async function callApi(payload) {
+      if (!API_URL || API_URL.includes("YOUR_APPS_SCRIPT")) {
+        throw new Error("Please set your deployed Google Apps Script Web App URL in index.html.");
+      }
+      showLoader(true);
+      try {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          body: JSON.stringify(payload)
+        });
+        const json = await res.json();
+        if (!json.success) throw new Error(json.error || "Server error");
+        return json.data;
+      } finally {
+        showLoader(false);
+      }
+    }
+
+    function applyBranding(name, logo) {
+      if (name) {
+        state.schoolName = name;
+        document.getElementById("navSchoolName").textContent = name;
+        document.title = `${name} — Class V Admission Portal`;
+      }
+      const img = document.getElementById("navLogo");
+      if (logo && logo.startsWith("http")) {
+        state.schoolLogo = logo;
+        img.src = logo;
+        img.classList.remove("hidden");
+      } else {
+        img.classList.add("hidden");
+      }
+    }
+
+    function switchTab(tab) {
+      ["public", "examiner", "admin"].forEach(t => {
+        document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.add("hidden");
+        const btn = document.getElementById(`btnTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
+        btn.className = t === tab
+          ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white"
+          : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200";
+      });
+      document.getElementById(`view${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove("hidden");
+      if (tab === "public") loadPublicData();
+    }
+
+    /* ================= PUBLIC RESULT LOGIC ================= */
+    async function loadPublicData() {
+      try {
+        const data = await callApi({ action: "getPublicData" });
+        applyBranding(data.schoolName, data.schoolLogo);
+        state.publicStudents = data.students || [];
+
+        const closedEl = document.getElementById("publicClosedBanner");
+        const openEl = document.getElementById("publicOpenSection");
+
+        if (!data.resultPublished) {
+          closedEl.classList.remove("hidden");
+          openEl.classList.add("hidden");
+        } else {
+          closedEl.classList.add("hidden");
+          openEl.classList.remove("hidden");
+          document.getElementById("publicTotalCount").textContent = state.publicStudents.length;
+          renderPublicTable();
+        }
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    function renderPublicTable() {
+      const q = (document.getElementById("publicSearchInput").value || "").toLowerCase();
+      const tbody = document.getElementById("publicTableBody");
+      const filtered = state.publicStudents.filter(s =>
+        s.formNo.toLowerCase().includes(q) || s.studentName.toLowerCase().includes(q)
+      );
+
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-6 text-center text-slate-400 text-sm">No matching student record found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(s => `
+        <tr class="hover:bg-emerald-50/50">
+          <td class="py-3 px-3 text-center">
+            <span class="inline-block px-3 py-1 bg-emerald-100 text-emerald-900 font-extrabold rounded-full text-xs">Roll #${s.newRoll}</span>
+          </td>
+          <td class="py-3 px-3 font-mono font-semibold text-slate-700">${escapeHtml(s.formNo)}</td>
+          <td class="py-3 px-3 font-bold text-slate-900">${escapeHtml(s.studentName)}</td>
+          <td class="py-3 px-3 text-slate-600">${escapeHtml(s.fatherName)}</td>
+          <td class="py-3 px-3 text-center font-extrabold text-indigo-700">${s.marks}</td>
+        </tr>
+      `).join("");
+    }
+
+    /* ================= EXAMINER LOGIC ================= */
+    async function loginExaminer() {
+      const pin = document.getElementById("examinerPinInput").value.trim();
+      if (!pin) return showToast("Please enter your personal Examiner PIN.", true);
+
+      try {
+        const auth = await callApi({ action: "login", role: "EXAMINER", pin });
+        state.examinerName = auth.examinerName;
+        state.examinerId = auth.examinerId;
+        state.examinerPin = pin;
+        document.getElementById("examinerLoginCard").classList.add("hidden");
+        document.getElementById("examinerWorkspace").classList.remove("hidden");
+        document.getElementById("examinerBadge").textContent = `${auth.examinerName} (${auth.examinerId})`;
+        showToast(`Verified: ${auth.examinerName}`);
+        await loadExaminerData();
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function loadExaminerData() {
+      try {
+        const data = await callApi({ action: "getExaminerData", pin: state.examinerPin });
+        state.examinerData = data;
+        state.pendingMarks = {};
+        applyBranding(data.schoolName, data.schoolLogo);
+
+        const lockBanner = document.getElementById("examinerLockNotice");
+        const saveBtn = document.getElementById("btnSaveExaminerMarks");
+        if (!data.marksEntryOpen) {
+          lockBanner.classList.remove("hidden");
+          saveBtn.disabled = true;
+          saveBtn.classList.add("opacity-50", "cursor-not-allowed");
+        } else {
+          lockBanner.classList.add("hidden");
+          saveBtn.disabled = false;
+          saveBtn.classList.remove("opacity-50", "cursor-not-allowed");
+        }
+        renderExaminerList();
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    function renderExaminerList() {
+      const q = (document.getElementById("examinerSearch").value || "").toLowerCase();
+      const container = document.getElementById("examinerCardsContainer");
+      const locked = !state.examinerData.marksEntryOpen;
+
+      const list = state.examinerData.students.filter(s =>
+        s.formNo.toLowerCase().includes(q) || s.studentName.toLowerCase().includes(q)
+      );
+
+      container.innerHTML = list.map(s => {
+        const current = state.pendingMarks[s.formNo] || { marks: s.marks, status: s.status || "Pending" };
+        const isAbsent = current.status === "Absent";
+        return `
+          <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex items-center justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="px-2 py-0.5 bg-slate-100 text-slate-800 font-mono text-xs font-bold rounded">${escapeHtml(s.formNo)}</span>
+                ${s.booklet ? `<span class="px-1.5 py-0.5 bg-indigo-50 text-indigo-700 text-[11px] font-bold rounded">Set ${escapeHtml(s.booklet)}</span>` : ""}
+              </div>
+              <div class="font-bold text-sm text-slate-900 truncate mt-1">${escapeHtml(s.studentName)}</div>
+              <div class="text-xs text-slate-500 truncate">C/O: ${escapeHtml(s.fatherName)}</div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <input type="number" step="1" min="-25" max="100"
+                value="${isAbsent ? "" : current.marks}"
+                placeholder="Marks"
+                ${locked || isAbsent ? "disabled" : ""}
+                onchange="onMarkChange('${escapeHtml(s.formNo)}', this.value)"
+                class="w-20 px-2.5 py-2 border border-slate-300 rounded-lg text-sm font-bold text-center focus:ring-2 focus:ring-indigo-600 disabled:bg-slate-100" />
+              <button type="button"
+                ${locked ? "disabled" : ""}
+                onclick="toggleAbsent('${escapeHtml(s.formNo)}')"
+                class="px-2.5 py-2 rounded-lg text-xs font-bold border ${isAbsent ? "bg-rose-600 text-white border-rose-600" : "bg-white text-slate-600 border-slate-300"}">
+                ${isAbsent ? "Absent" : "Abs?"}
+              </button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function onMarkChange(formNo, val) {
+      state.pendingMarks[formNo] = {
+        formNo,
+        marks: val === "" ? "" : Number(val),
+        status: val === "" ? "Pending" : "Present"
+      };
+    }
+
+    function toggleAbsent(formNo) {
+      const orig = state.examinerData.students.find(s => s.formNo === formNo);
+      const prev = state.pendingMarks[formNo] || { marks: orig.marks, status: orig.status };
+      const nextAbsent = prev.status !== "Absent";
+      state.pendingMarks[formNo] = {
+        formNo,
+        marks: "",
+        status: nextAbsent ? "Absent" : "Pending"
+      };
+      renderExaminerList();
+    }
+
+    async function saveExaminerMarks() {
+      const updates = Object.values(state.pendingMarks);
+      if (updates.length === 0) return showToast("No new marks modified to save.");
+      try {
+        const res = await callApi({
+          action: "saveMarks",
+          role: "EXAMINER",
+          pin: state.examinerPin,
+          updates
+        });
+        showToast(`Saved ${res.count} mark(s) under ${state.examinerName}!`);
+        await loadExaminerData();
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    /* ================= ADMIN LOGIC ================= */
+    async function loginAdmin() {
+      const pin = document.getElementById("adminPinInput").value.trim();
+      if (!pin) return showToast("Enter Admin PIN.", true);
+      try {
+        await callApi({ action: "login", role: "ADMIN", pin });
+        state.adminPin = pin;
+        document.getElementById("adminLoginCard").classList.add("hidden");
+        document.getElementById("adminWorkspace").classList.remove("hidden");
+        await refreshAdminData();
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function refreshAdminData() {
+      const data = await callApi({ action: "getAdminData", pin: state.adminPin });
+      syncAdminUI(data);
+    }
+
+    function syncAdminUI(data) {
+      state.adminData = data;
+      const cfg = data.settings;
+      applyBranding(cfg.SCHOOL_NAME, cfg.SCHOOL_LOGO);
+      document.getElementById("cfgSchoolName").value = cfg.SCHOOL_NAME || "";
+      document.getElementById("cfgSchoolLogo").value = cfg.SCHOOL_LOGO || "";
+
+      // Render Authorized Examiners chips
+      const exListEl = document.getElementById("adminExaminerList");
+      exListEl.innerHTML = (data.examiners || []).map(ex => `
+        <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${ex.active ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-500 line-through'}">
+          ${escapeHtml(ex.id)}: ${escapeHtml(ex.name)}
+        </span>
+      `).join("");
+
+      // Examiner Lock UI
+      const lblM = document.getElementById("lblMarksStatus");
+      const btnM = document.getElementById("btnToggleMarks");
+      if (cfg.MARKS_ENTRY_OPEN) {
+        lblM.textContent = "Status: UNLOCKED (Examiners Can Edit)";
+        lblM.className = "text-xs mt-1 font-bold text-emerald-600";
+        btnM.textContent = "Lock Marks Entry";
+        btnM.className = "mt-3 w-full py-2 rounded-lg text-xs font-bold bg-rose-600 hover:bg-rose-700 text-white";
+      } else {
+        lblM.textContent = "Status: LOCKED";
+        lblM.className = "text-xs mt-1 font-bold text-rose-600";
+        btnM.textContent = "Unlock Marks Entry";
+        btnM.className = "mt-3 w-full py-2 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white";
+      }
+
+      // Public Result UI
+      const lblP = document.getElementById("lblPublishStatus");
+      const btnP = document.getElementById("btnTogglePublish");
+      if (cfg.RESULT_PUBLISHED) {
+        lblP.textContent = "Status: LIVE (Visible to Public)";
+        lblP.className = "text-xs mt-1 font-bold text-emerald-600";
+        btnP.textContent = "Unpublish / Hide Result";
+        btnP.className = "mt-3 w-full py-2 rounded-lg text-xs font-bold bg-slate-700 hover:bg-slate-800 text-white";
+      } else {
+        lblP.textContent = "Status: HIDDEN (Private)";
+        lblP.className = "text-xs mt-1 font-bold text-rose-600";
+        btnP.textContent = "Publish Result Live";
+        btnP.className = "mt-3 w-full py-2 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white";
+      }
+
+      renderAdminTable();
+    }
+
+    function renderAdminTable() {
+      const q = (document.getElementById("adminSearch").value || "").toLowerCase();
+      const students = state.adminData.students || [];
+      document.getElementById("adminCountBadge").textContent = `Total Applicants: ${students.length}`;
+
+      const filtered = students.filter(s =>
+        s.formNo.toLowerCase().includes(q) || s.studentName.toLowerCase().includes(q)
+      );
+
+      document.getElementById("adminTableBody").innerHTML = filtered.map(s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-3 font-mono font-bold">${escapeHtml(s.formNo)}</td>
+          <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtml(s.studentName)}</td>
+          <td class="py-2 px-3 text-slate-600">${escapeHtml(s.fatherName)}</td>
+          <td class="py-2 px-3 text-center font-bold">${escapeHtml(s.booklet || "-")}</td>
+          <td class="py-2 px-3 text-center font-extrabold text-indigo-700">${s.marks !== "" ? s.marks : "-"}</td>
+          <td class="py-2 px-3 text-center">
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.status === 'Present' ? 'bg-emerald-100 text-emerald-800' : s.status === 'Absent' ? 'bg-rose-100 text-rose-800' : 'bg-slate-100 text-slate-600'}">${escapeHtml(s.status || "Pending")}</span>
+          </td>
+          <td class="py-2 px-3 text-center font-extrabold text-emerald-700">${s.newRoll !== "" ? `#${s.newRoll}` : "-"}</td>
+          <td class="py-2 px-3 text-[11px] text-slate-500">${escapeHtml(s.updatedBy || "-")}</td>
+          <td class="py-2 px-3 text-center">
+            <button onclick="deleteApplicant('${escapeHtml(s.formNo)}')" class="text-rose-600 hover:underline font-semibold">Delete</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function addSingleStudent() {
+      const formNo = document.getElementById("inFormNo").value.trim();
+      const studentName = document.getElementById("inStudentName").value.trim();
+      const fatherName = document.getElementById("inFatherName").value.trim();
+      const booklet = document.getElementById("inBooklet").value.trim().toUpperCase();
+      if (!formNo || !studentName) return showToast("Form No. and Student Name required.", true);
+
+      try {
+        const data = await callApi({
+          action: "addStudent",
+          pin: state.adminPin,
+          formNo, studentName, fatherName, booklet
+        });
+        syncAdminUI(data);
+        document.getElementById("inFormNo").value = "";
+        document.getElementById("inStudentName").value = "";
+        document.getElementById("inFatherName").value = "";
+        document.getElementById("inBooklet").value = "";
+        showToast("Applicant saved to Google Sheet.");
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function deleteApplicant(formNo) {
+      if (!confirm(`Delete applicant ${formNo}?`)) return;
+      try {
+        const data = await callApi({ action: "deleteStudent", pin: state.adminPin, formNo });
+        syncAdminUI(data);
+        showToast("Applicant deleted.");
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function toggleMarksEntry() {
+      const nextVal = !state.adminData.settings.MARKS_ENTRY_OPEN;
+      try {
+        const data = await callApi({
+          action: "updateSettings",
+          pin: state.adminPin,
+          settings: { MARKS_ENTRY_OPEN: nextVal }
+        });
+        syncAdminUI(data);
+        showToast(nextVal ? "Marks entry UNLOCKED for examiners." : "Marks entry LOCKED.");
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function togglePublishResult() {
+      const nextVal = !state.adminData.settings.RESULT_PUBLISHED;
+      try {
+        const data = await callApi({
+          action: "updateSettings",
+          pin: state.adminPin,
+          settings: { RESULT_PUBLISHED: nextVal }
+        });
+        syncAdminUI(data);
+        showToast(nextVal ? "Result is now PUBLISHED publicly!" : "Result hidden from public.");
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function generateRanks() {
+      try {
+        const data = await callApi({ action: "generateRanks", pin: state.adminPin });
+        syncAdminUI(data);
+        showToast("Merit Ranks & Class V New Rolls generated and saved!");
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    async function saveBrandingSettings() {
+      const SCHOOL_NAME = document.getElementById("cfgSchoolName").value.trim();
+      const SCHOOL_LOGO = document.getElementById("cfgSchoolLogo").value.trim();
+      try {
+        const data = await callApi({
+          action: "updateSettings",
+          pin: state.adminPin,
+          settings: { SCHOOL_NAME, SCHOOL_LOGO }
+        });
+        syncAdminUI(data);
+        showToast("School Name & Logo updated.");
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    /* ================= BULK IMPORT MODAL ================= */
+    function openBulkModal() {
+      document.getElementById("bulkModal").classList.remove("hidden");
+      document.getElementById("bulkModal").classList.add("flex");
+    }
+    function closeBulkModal() {
+      document.getElementById("bulkModal").classList.add("hidden");
+      document.getElementById("bulkModal").classList.remove("flex");
+    }
+    async function submitBulkStudents() {
+      const raw = document.getElementById("bulkTextarea").value.trim();
+      if (!raw) return;
+      const lines = raw.split(/\r?\n/);
+      const students = lines.map(line => {
+        const parts = line.split(/,|\t/);
+        return {
+          formNo: (parts[0] || "").trim(),
+          studentName: (parts[1] || "").trim(),
+          fatherName: (parts[2] || "").trim(),
+          booklet: (parts[3] || "").trim().toUpperCase()
+        };
+      }).filter(x => x.formNo && x.studentName);
+
+      try {
+        const res = await callApi({ action: "bulkAddStudents", pin: state.adminPin, students });
+        syncAdminUI(res.data);
+        closeBulkModal();
+        document.getElementById("bulkTextarea").value = "";
+        showToast(`Imported ${res.addedCount} new applicants.`);
+      } catch (e) {
+        showToast(e.message, true);
+      }
+    }
+
+    /* ================= A4 SEAT BENCH STICKER PDF GENERATOR (7 x 3 = 21 / PAGE) ================= */
+    function printSeatStickers() {
+      const students = state.adminData?.students || [];
+      if (students.length === 0) return showToast("No students available to generate stickers.", true);
+
+      const printArea = document.getElementById("printArea");
+      const perPage = 21; // 7 rows x 3 columns
+      const pagesHtml = [];
+
+      for (let i = 0; i < students.length; i += perPage) {
+        const chunk = students.slice(i, i + perPage);
+        const cardsHtml = chunk.map(s => `
+          <div class="sticker-card">
+            <div style="display:flex;align-items:center;gap:5px;border-bottom:1px solid #cbd5e1;padding-bottom:2px;">
+              ${state.schoolLogo ? `<img src="${escapeHtml(state.schoolLogo)}" style="width:20px;height:20px;object-fit:contain;" />` : ""}
+              <div style="font-size:8.5px;font-weight:800;line-height:1.1;text-transform:uppercase;color:#0f172a;">
+                ${escapeHtml(state.schoolName)}
+              </div>
+            </div>
+            <div style="margin:2px 0;">
+              <div style="display:flex;justify-content:space-between;align-items:center;">
+                <span style="font-size:9px;font-weight:800;background:#0f172a;color:#fff;padding:1px 5px;border-radius:3px;">
+                  FORM: ${escapeHtml(s.formNo)}
+                </span>
+                ${s.booklet ? `<span style="font-size:8.5px;font-weight:800;border:1px solid #0f172a;padding:0.5px 4px;border-radius:3px;">SET: ${escapeHtml(s.booklet)}</span>` : ""}
+              </div>
+              <div style="font-size:10px;font-weight:800;color:#000;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                ${escapeHtml(s.studentName)}
+              </div>
+              <div style="font-size:8.5px;color:#334155;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                S/O, D/O: ${escapeHtml(s.fatherName)}
+              </div>
+            </div>
+            <div style="font-size:7.5px;font-weight:700;color:#475569;border-top:0.5px dashed #94a3b8;padding-top:1.5px;display:flex;justify-content:space-between;">
+              <span>CLASS V ADMISSION TEST</span>
+              <span>SEAT STICKER</span>
+            </div>
+          </div>
+        `).join("");
+
+        pagesHtml.push(`<div class="sticker-page">${cardsHtml}</div>`);
+      }
+
+      printArea.innerHTML = pagesHtml.join("");
+      printArea.classList.remove("hidden");
+      setTimeout(() => {
+        window.print();
+        printArea.classList.add("hidden");
+      }, 300);
+    }
+
+    function escapeHtml(str) {
+      return String(str || "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    window.addEventListener("DOMContentLoaded", () => {
+      loadPublicData();
+    });
+  </script>
+</body>
+</html>
