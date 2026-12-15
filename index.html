@@ -9,18 +9,20 @@
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700&display=swap');
     body { font-family: 'Inter', 'Noto Sans Bengali', sans-serif; background-color: #f1f5f9; color: #0f172a; }
 
-    /* EXACT A4 PRINT LAYOUT FOR 7 ROWS x 3 COLS = 21 BENCH STICKERS PER PAGE */
+    /* EXACT A4 PRINT LAYOUT FOR STICKERS (7x3 = 21/PAGE), SECTION REGISTERS & EXPORT LISTS */
     @media print {
-      @page { size: A4 portrait; margin: 6mm; }
+      @page { size: A4 portrait; margin: 8mm; }
       body * { visibility: hidden; }
       #printArea, #printArea * { visibility: visible; }
       #printArea {
-        position: absolute; left: 0; top: 0; width: 198mm; background: #ffffff !important;
+        position: absolute; left: 0; top: 0; width: 100%; background: #ffffff !important;
       }
+
+      /* 1. Bench Stickers Grid (21 per page) */
       .sticker-page {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
-        grid-template-rows: repeat(7, 39.2mm);
+        grid-template-rows: repeat(7, 38.5mm);
         gap: 1.5mm;
         page-break-after: always;
         width: 100%;
@@ -30,6 +32,36 @@
         border: 1.2px solid #1e293b; border-radius: 4px; padding: 2mm 2.5mm;
         display: flex; flex-direction: column; justify-content: space-between;
         box-sizing: border-box; overflow: hidden; background: #fff;
+      }
+
+      /* 2. Section-Wise & Form-Order Register Pages */
+      .register-page {
+        page-break-after: always;
+        width: 100%;
+        color: #000;
+        background: #fff;
+      }
+      .register-page:last-child { page-break-after: auto; }
+      .register-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 11px;
+        margin-top: 8px;
+      }
+      .register-table th, .register-table td {
+        border: 1px solid #334155;
+        padding: 5px 6px;
+      }
+      .register-table th {
+        background-color: #e2e8f0 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+        font-weight: 800;
+        text-transform: uppercase;
+        font-size: 10px;
+      }
+      .register-table tr {
+        page-break-inside: avoid;
       }
     }
   </style>
@@ -43,18 +75,19 @@
 
   <!-- TOP NAVIGATION BAR -->
   <header class="bg-slate-900 text-white shadow-md sticky top-0 z-40">
-    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-      <div class="flex items-center gap-3 min-w-0">
-        <img id="navLogo" src="" alt="Logo" class="w-10 h-10 rounded-full object-cover bg-white p-0.5 hidden shrink-0" />
+    <div class="max-w-5xl mx-auto px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <img id="navLogo" src="" alt="Logo" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full object-cover bg-white p-0.5 hidden shrink-0" />
         <div class="truncate">
-          <h1 id="navSchoolName" class="text-base sm:text-lg font-extrabold tracking-tight truncate">PATKABARI HIGH SCHOOL (H.S.)</h1>
-          <p class="text-xs text-slate-300">Class V Admission Test & Merit Portal</p>
+          <h1 id="navSchoolName" class="text-sm sm:text-lg font-extrabold tracking-tight truncate">PATKABARI HIGH SCHOOL (H.S.)</h1>
+          <p class="text-[11px] sm:text-xs text-slate-300">Class V Admission Test & Merit Portal</p>
         </div>
       </div>
-      <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
-        <button onclick="switchTab('public')" id="btnTabPublic" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white">Result</button>
-        <button onclick="switchTab('examiner')" id="btnTabExaminer" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Examiner</button>
-        <button onclick="switchTab('admin')" id="btnTabAdmin" class="px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Admin</button>
+      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
+        <button onclick="switchTab('public')" id="btnTabPublic" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white">Result</button>
+        <button onclick="switchTab('examiner')" id="btnTabExaminer" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Examiner</button>
+        <button onclick="switchTab('admin')" id="btnTabAdmin" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Admin</button>
+        <button onclick="switchTab('export')" id="btnTabExport" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Export</button>
       </div>
     </div>
   </header>
@@ -102,7 +135,6 @@
           </div>
         </div>
 
-        <!-- Gender Filter Pills + Search -->
         <div class="bg-white p-3 rounded-xl shadow-xs border border-slate-200 flex flex-col sm:flex-row gap-2">
           <div class="flex rounded-lg bg-slate-100 p-1 shrink-0">
             <button type="button" onclick="setPublicGenderFilter('ALL')" id="pubFilterALL" class="px-3 py-1.5 rounded-md text-xs font-bold bg-white text-slate-900 shadow-2xs">All</button>
@@ -159,7 +191,7 @@
               <h2 class="text-base font-extrabold text-slate-800">Candidate Booklet Evaluation & Marks</h2>
               <span id="examinerBadge" class="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-full text-[11px] font-bold"></span>
             </div>
-            <p class="text-xs text-slate-500 mt-0.5">Tap <b>Evaluate Booklet</b> to tick candidate answers (+4 / -1 auto-calculated) or enter total directly.</p>
+            <p class="text-xs text-slate-500 mt-0.5">Tap <b>Evaluate Booklet</b>, select the candidate's Booklet Set (A/B/C/D), and tick answers (+4 / -1 auto-calculated).</p>
           </div>
           <div class="flex items-center gap-2">
             <button onclick="loadExaminerData()" class="px-3.5 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold rounded-lg text-xs">Reload</button>
@@ -177,7 +209,7 @@
     <section id="viewAdmin" class="hidden space-y-5">
       <div id="adminLoginCard" class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200">
         <h2 class="text-lg font-extrabold text-slate-800">Admin Control Panel Login</h2>
-        <p class="text-xs text-slate-500 mt-1">Manage applicants, seat bench stickers, examiner locks, ranking & result publication.</p>
+        <p class="text-xs text-slate-500 mt-1">Manage applicants, seat bench stickers, section registers, examiner locks & result publication.</p>
         <div class="space-y-3 mt-4">
           <div>
             <label class="block text-xs font-semibold text-slate-700 mb-1">Admin Password / PIN</label>
@@ -188,7 +220,6 @@
       </div>
 
       <div id="adminWorkspace" class="hidden space-y-4">
-        <!-- 3-Step Workflow Controls -->
         <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
           <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between">
             <div>
@@ -218,26 +249,28 @@
           </div>
         </div>
 
-        <!-- Quick Action Bar (Opens Registration Overlay, Bulk Import & Seat Stickers) -->
-        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-wrap items-center justify-between gap-2.5">
+        <!-- Registration & A4 Printing Action Bar -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs flex flex-col lg:flex-row lg:items-center justify-between gap-3">
           <div>
-            <h3 class="text-sm font-extrabold text-slate-800">Student Registration & Hall Tickets</h3>
-            <p class="text-xs text-slate-500">Register candidates with Gender & Booklet or print 21-per-page A4 stickers.</p>
+            <h3 class="text-sm font-extrabold text-slate-800">Registration & Printable A4 Documents</h3>
+            <p class="text-xs text-slate-500">Register candidates (Form No., Name, Father, Gender), print bench stickers, or print registers.</p>
           </div>
           <div class="flex flex-wrap gap-2">
-            <button onclick="openRegisterOverlay()" class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-xs">
-              + Register New Student
+            <button onclick="openRegisterOverlay()" class="px-3.5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl text-xs font-extrabold shadow-xs">
+              + Register Student
             </button>
-            <button onclick="openBulkModal()" class="px-3.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold">
-              + Bulk Paste / CSV
+            <button onclick="openBulkModal()" class="px-3 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-800 rounded-xl text-xs font-bold">
+              + Bulk CSV
             </button>
             <button onclick="printSeatStickers()" class="px-3.5 py-2.5 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold shadow-xs">
-              🖨️ Print A4 Stickers (7×3)
+              🖨️ Seat Stickers (7×3)
+            </button>
+            <button onclick="printSectionRegisters()" class="px-3.5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs">
+              📋 Section Registers (A–D)
             </button>
           </div>
         </div>
 
-        <!-- Branding & Authorized Examiners Overview -->
         <details class="bg-white p-4 rounded-xl border border-slate-200 shadow-xs">
           <summary class="text-xs font-bold text-slate-700 cursor-pointer">⚙️ School Name, Logo URL & Authorized Examiners List</summary>
           <div class="space-y-4 mt-3">
@@ -253,11 +286,10 @@
           </div>
         </details>
 
-        <!-- Master Applicant Table -->
         <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
           <div class="p-3 bg-slate-50 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
             <span id="adminCountBadge" class="text-xs font-bold text-slate-700">Total Applicants: 0</span>
-            <input type="text" id="adminSearch" oninput="renderAdminTable()" placeholder="Search Form No. or Name..." class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs w-full sm:w-64" />
+            <input type="text" id="adminSearch" oninput="renderAdminTable()" placeholder="Search Form No., Name, or Section..." class="px-3 py-1.5 border border-slate-300 rounded-lg text-xs w-full sm:w-64" />
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-left border-collapse">
@@ -282,21 +314,105 @@
       </div>
     </section>
 
+    <!-- ==================== 4. EXPORT RESULTS TAB (SEPARATE BOYS & GIRLS BY FORM NO. ASCENDING) ==================== -->
+    <section id="viewExport" class="hidden space-y-5">
+      <div id="exportAuthNotice" class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center space-y-3">
+        <div class="w-12 h-12 bg-slate-100 text-slate-700 rounded-full flex items-center justify-center mx-auto text-xl font-bold">🔒</div>
+        <h2 class="text-base font-extrabold text-slate-800">Admin Login Required to Export Results</h2>
+        <p class="text-xs text-slate-500">Please unlock the Admin Control Panel first to view and export separate Boys & Girls Form-Order result sheets.</p>
+        <button onclick="switchTab('admin')" class="px-5 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl">Go to Admin Login</button>
+      </div>
+
+      <div id="exportWorkspace" class="hidden space-y-5">
+        <!-- Export Action Header -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Export Separate Results (Boys & Girls — Form No. Ascending)</h2>
+            <p class="text-xs text-slate-500 mt-0.5">Sorted strictly by Application Form Number (Ascending) for official notice board & Excel records.</p>
+          </div>
+          <div class="flex flex-wrap gap-2">
+            <button onclick="downloadGenderCSV('Boy')" class="px-3.5 py-2 bg-sky-600 hover:bg-sky-700 text-white font-bold rounded-xl text-xs shadow-xs">
+              ⬇ Export Boys CSV
+            </button>
+            <button onclick="downloadGenderCSV('Girl')" class="px-3.5 py-2 bg-pink-600 hover:bg-pink-700 text-white font-bold rounded-xl text-xs shadow-xs">
+              ⬇ Export Girls CSV
+            </button>
+            <button onclick="printFormOrderResults()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-bold rounded-xl text-xs shadow-xs">
+              🖨️ Print Boys & Girls Lists (A4)
+            </button>
+          </div>
+        </div>
+
+        <!-- Two Separate Tables: Boys (Left/Top) & Girls (Right/Bottom) -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+          <!-- BOYS TABLE -->
+          <div class="bg-white rounded-xl border border-sky-200 shadow-xs overflow-hidden">
+            <div class="bg-sky-800 text-white px-4 py-3 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold">👦 BOYS RESULT LIST (Form No. Ascending)</h3>
+                <p class="text-[11px] text-sky-200">Odd Roll → Section A | Even Roll → Section C</p>
+              </div>
+              <span id="expBoysCount" class="px-2.5 py-1 bg-white/15 rounded-lg text-xs font-extrabold">0</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-[11px] uppercase">
+                    <th class="py-2 px-2.5">Form No.</th>
+                    <th class="py-2 px-2.5">Student Name</th>
+                    <th class="py-2 px-2.5 text-center">Set</th>
+                    <th class="py-2 px-2.5 text-center">Marks</th>
+                    <th class="py-2 px-2.5 text-center">Roll</th>
+                    <th class="py-2 px-2.5 text-center">Sec</th>
+                  </tr>
+                </thead>
+                <tbody id="expBoysBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- GIRLS TABLE -->
+          <div class="bg-white rounded-xl border border-pink-200 shadow-xs overflow-hidden">
+            <div class="bg-pink-800 text-white px-4 py-3 flex items-center justify-between">
+              <div>
+                <h3 class="text-sm font-extrabold">👧 GIRLS RESULT LIST (Form No. Ascending)</h3>
+                <p class="text-[11px] text-pink-200">Odd Roll → Section B | Even Roll → Section D</p>
+              </div>
+              <span id="expGirlsCount" class="px-2.5 py-1 bg-white/15 rounded-lg text-xs font-extrabold">0</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse text-xs">
+                <thead>
+                  <tr class="bg-slate-100 text-slate-700 border-b border-slate-200 text-[11px] uppercase">
+                    <th class="py-2 px-2.5">Form No.</th>
+                    <th class="py-2 px-2.5">Student Name</th>
+                    <th class="py-2 px-2.5 text-center">Set</th>
+                    <th class="py-2 px-2.5 text-center">Marks</th>
+                    <th class="py-2 px-2.5 text-center">Roll</th>
+                    <th class="py-2 px-2.5 text-center">Sec</th>
+                  </tr>
+                </thead>
+                <tbody id="expGirlsBody" class="divide-y divide-slate-200"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
   </main>
 
-  <!-- ==================== MOBILE-FIRST STUDENT REGISTRATION OVERLAY ==================== -->
+  <!-- ==================== MOBILE-FIRST STUDENT REGISTRATION OVERLAY (NO BOOKLET FIELD) ==================== -->
   <div id="registerOverlay" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden animate-fade-in">
-      <!-- Overlay Header -->
+    <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
         <div>
           <h3 id="regOverlayTitle" class="text-base font-extrabold">Register New Student</h3>
-          <p class="text-[11px] text-slate-300">Class V Admission Candidate Entry</p>
+          <p class="text-[11px] text-slate-300">Booklet Set will be recorded automatically during answer sheet evaluation</p>
         </div>
         <button type="button" onclick="closeRegisterOverlay()" class="w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center text-sm font-bold">✕</button>
       </div>
 
-      <!-- Form Fields -->
       <div class="p-5 space-y-4 max-h-[82vh] overflow-y-auto">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Application Form Number *</label>
@@ -313,9 +429,8 @@
           <input type="text" id="regFatherName" placeholder="Enter father's full name" class="w-full px-3.5 py-2.5 border border-slate-300 rounded-xl text-sm focus:ring-2 focus:ring-indigo-600 focus:outline-none" />
         </div>
 
-        <!-- Touch-Friendly Gender Selector -->
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Gender (Determines Separate Merit List & Section) *</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1.5">Gender (Separate Merit List & Section) *</label>
           <div class="grid grid-cols-2 gap-2.5">
             <button type="button" id="btnGenderBoy" onclick="selectRegGender('Boy')"
               class="py-3 px-4 rounded-xl border-2 border-indigo-600 bg-indigo-50 text-indigo-900 font-extrabold text-sm flex items-center justify-center gap-2 transition">
@@ -328,18 +443,6 @@
           </div>
         </div>
 
-        <!-- Touch-Friendly Booklet Selector -->
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1.5">Assigned Question Booklet Set</label>
-          <div class="grid grid-cols-4 gap-2">
-            <button type="button" onclick="selectRegBooklet('A')" id="btnBklA" class="py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-extrabold text-xs">Set A</button>
-            <button type="button" onclick="selectRegBooklet('B')" id="btnBklB" class="py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs">Set B</button>
-            <button type="button" onclick="selectRegBooklet('C')" id="btnBklC" class="py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs">Set C</button>
-            <button type="button" onclick="selectRegBooklet('D')" id="btnBklD" class="py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs">Set D</button>
-          </div>
-        </div>
-
-        <!-- Action Buttons -->
         <div class="pt-2 flex flex-col sm:flex-row gap-2">
           <button type="button" onclick="saveStudentFromOverlay(true)" class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-700 text-white font-extrabold rounded-xl text-xs sm:text-sm shadow-xs">
             Save & Add Next
@@ -352,10 +455,10 @@
     </div>
   </div>
 
-  <!-- ==================== CANDIDATE BOOKLET EVALUATION OVERLAY ==================== -->
+  <!-- ==================== CANDIDATE BOOKLET EVALUATION OVERLAY (EXAMINER PICKS BOOKLET SET HERE) ==================== -->
   <div id="bookletOverlay" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden flex-col">
     <div class="bg-slate-900 text-white px-4 py-3 shadow-lg border-b border-slate-700">
-      <div class="max-w-4xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div class="max-w-4xl mx-auto flex flex-col gap-2.5">
         <div class="flex items-center justify-between">
           <div>
             <div class="flex items-center gap-2">
@@ -365,31 +468,28 @@
             </div>
             <p id="ovFatherName" class="text-[11px] text-slate-300 mt-0.5"></p>
           </div>
-          <button onclick="closeBookletOverlay()" class="sm:hidden px-3 py-1.5 bg-slate-800 rounded-lg text-xs font-bold text-slate-300">✕ Close</button>
+          <button onclick="closeBookletOverlay()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold text-slate-200">✕ Close</button>
         </div>
 
-        <div class="flex flex-wrap items-center gap-2 sm:gap-3">
-          <div class="flex items-center gap-1.5 bg-slate-800 px-2.5 py-1 rounded-lg">
-            <span class="text-[11px] font-semibold text-slate-300">Booklet:</span>
-            <select id="ovBookletSelect" onchange="changeOverlayBooklet(this.value)" class="bg-slate-900 text-white font-extrabold text-xs px-2 py-1 rounded border border-slate-600">
-              <option value="A">Set A</option>
-              <option value="B">Set B</option>
-              <option value="C">Set C</option>
-              <option value="D">Set D</option>
-            </select>
+        <!-- Examiner Booklet Set Pill Bar + Live Score Counter -->
+        <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/90 p-2 rounded-xl">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-bold text-slate-300 mr-1">Select Booklet:</span>
+            <button type="button" onclick="changeOverlayBooklet('A')" id="ovSetBtnA" class="px-3 py-1.5 rounded-lg text-xs font-extrabold">Set A</button>
+            <button type="button" onclick="changeOverlayBooklet('B')" id="ovSetBtnB" class="px-3 py-1.5 rounded-lg text-xs font-extrabold">Set B</button>
+            <button type="button" onclick="changeOverlayBooklet('C')" id="ovSetBtnC" class="px-3 py-1.5 rounded-lg text-xs font-extrabold">Set C</button>
+            <button type="button" onclick="changeOverlayBooklet('D')" id="ovSetBtnD" class="px-3 py-1.5 rounded-lg text-xs font-extrabold">Set D</button>
           </div>
 
-          <div class="flex items-center gap-2 bg-slate-800 px-3 py-1 rounded-lg text-xs">
+          <div class="flex items-center gap-2 px-2.5 py-1 rounded-lg bg-slate-900 text-xs">
             <span class="text-emerald-400 font-bold">✓ <span id="ovCorrectCount">0</span></span>
-            <span class="text-slate-500">|</span>
+            <span class="text-slate-600">|</span>
             <span class="text-rose-400 font-bold">✗ <span id="ovWrongCount">0</span></span>
-            <span class="text-slate-500">|</span>
+            <span class="text-slate-600">|</span>
             <span class="text-slate-300 font-semibold">– <span id="ovSkipCount">25</span></span>
-            <span class="text-slate-500">|</span>
+            <span class="text-slate-600">|</span>
             <span class="text-amber-300 font-extrabold text-sm">Marks: <span id="ovNetMarks">0</span></span>
           </div>
-
-          <button onclick="closeBookletOverlay()" class="hidden sm:inline-block px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold text-slate-200">✕ Cancel</button>
         </div>
       </div>
     </div>
@@ -404,19 +504,19 @@
         <div class="flex items-center gap-2">
           <button onclick="closeBookletOverlay()" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-800 font-bold rounded-lg text-xs">Cancel</button>
           <button id="btnConfirmOverlayScore" onclick="applyAndSaveOverlayScore()" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-lg text-xs sm:text-sm shadow-md">
-            Confirm & Save Score (<span id="ovBtnScoreLabel">0</span>)
+            Save Set <span id="ovBtnSetLabel">A</span> & Score (<span id="ovBtnScoreLabel">0</span>)
           </button>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- BULK IMPORT MODAL -->
+  <!-- BULK IMPORT MODAL (NO BOOKLET REQUIRED) -->
   <div id="bulkModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl">
       <h3 class="text-base font-extrabold text-slate-800">Bulk Import Applicants</h3>
-      <p class="text-xs text-slate-500">Paste rows from Excel/CSV in the format: <code class="bg-slate-100 px-1 rounded">FormNo, StudentName, FatherName, Gender (Boy/Girl), Booklet</code></p>
-      <textarea id="bulkTextarea" rows="7" placeholder="2026-005, Ananya Roy, Bikash Roy, Girl, A&#10;2026-006, Sourav Das, Tapan Das, Boy, B" class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono"></textarea>
+      <p class="text-xs text-slate-500">Paste rows from Excel/CSV in the format: <code class="bg-slate-100 px-1 rounded">FormNo, StudentName, FatherName, Gender (Boy/Girl)</code></p>
+      <textarea id="bulkTextarea" rows="7" placeholder="2026-005, Ananya Roy, Bikash Roy, Girl&#10;2026-006, Sourav Das, Tapan Das, Boy" class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono"></textarea>
       <div class="flex justify-end gap-2">
         <button onclick="closeBulkModal()" class="px-4 py-2 bg-slate-100 rounded-lg text-xs font-semibold">Cancel</button>
         <button onclick="submitBulkStudents()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg text-xs font-bold">Import All</button>
@@ -424,7 +524,7 @@
     </div>
   </div>
 
-  <!-- HIDDEN A4 PRINT CONTAINER (21 STICKERS PER PAGE: 7 ROWS x 3 COLS) -->
+  <!-- HIDDEN A4 PRINT CONTAINER -->
   <div id="printArea" class="hidden"></div>
 
   <script>
@@ -478,10 +578,7 @@
       examinerId: "",
       examinerData: null,
       pendingMarks: {},
-      // Registration Overlay state
       regGender: "Boy",
-      regBooklet: "A",
-      // Booklet Overlay state
       overlayCandidate: null,
       overlayBooklet: "A",
       overlaySelections: {}
@@ -536,15 +633,16 @@
     }
 
     function switchTab(tab) {
-      ["public", "examiner", "admin"].forEach(t => {
+      ["public", "examiner", "admin", "export"].forEach(t => {
         document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.add("hidden");
         const btn = document.getElementById(`btnTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
         btn.className = t === tab
-          ? "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-emerald-600 text-white"
-          : "px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200";
+          ? "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white"
+          : "px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200";
       });
       document.getElementById(`view${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove("hidden");
       if (tab === "public") loadPublicData();
+      if (tab === "export") renderExportTab();
     }
 
     /* ================= PUBLIC RESULT LOGIC ================= */
@@ -616,7 +714,7 @@
       `).join("");
     }
 
-    /* ================= REGISTRATION OVERLAY LOGIC ================= */
+    /* ================= REGISTRATION OVERLAY LOGIC (NO BOOKLET INPUT) ================= */
     function openRegisterOverlay(existingStudent = null) {
       if (existingStudent) {
         document.getElementById("regOverlayTitle").textContent = "Edit Candidate Details";
@@ -624,14 +722,12 @@
         document.getElementById("regStudentName").value = existingStudent.studentName;
         document.getElementById("regFatherName").value = existingStudent.fatherName || "";
         selectRegGender(existingStudent.gender || "Boy");
-        selectRegBooklet(existingStudent.booklet || "A");
       } else {
         document.getElementById("regOverlayTitle").textContent = "Register New Student";
         document.getElementById("regFormNo").value = "";
         document.getElementById("regStudentName").value = "";
         document.getElementById("regFatherName").value = "";
         selectRegGender("Boy");
-        selectRegBooklet("A");
       }
       const ov = document.getElementById("registerOverlay");
       ov.classList.remove("hidden");
@@ -658,16 +754,6 @@
       }
     }
 
-    function selectRegBooklet(bkl) {
-      state.regBooklet = bkl;
-      ["A", "B", "C", "D"].forEach(set => {
-        const btn = document.getElementById(`btnBkl${set}`);
-        btn.className = set === bkl
-          ? "py-2.5 rounded-xl border-2 border-slate-900 bg-slate-900 text-white font-extrabold text-xs"
-          : "py-2.5 rounded-xl border-2 border-slate-200 bg-white text-slate-700 font-extrabold text-xs";
-      });
-    }
-
     async function saveStudentFromOverlay(keepOpen) {
       const formNo = document.getElementById("regFormNo").value.trim().toUpperCase();
       const studentName = document.getElementById("regStudentName").value.trim();
@@ -681,18 +767,14 @@
           formNo,
           studentName,
           fatherName,
-          gender: state.regGender,
-          booklet: state.regBooklet
+          gender: state.regGender
         });
         syncAdminUI(data);
-        showToast(`Saved ${studentName} (${state.regGender}, Set ${state.regBooklet})`);
+        showToast(`Saved ${studentName} (${state.regGender})`);
         if (keepOpen) {
           document.getElementById("regFormNo").value = "";
           document.getElementById("regStudentName").value = "";
           document.getElementById("regFatherName").value = "";
-          // Rotate booklet automatically A->B->C->D for next candidate
-          const nextMap = { A: "B", B: "C", C: "D", D: "A" };
-          selectRegBooklet(nextMap[state.regBooklet] || "A");
           document.getElementById("regFormNo").focus();
         } else {
           closeRegisterOverlay();
@@ -756,8 +838,9 @@
       );
 
       container.innerHTML = list.map(s => {
-        const current = state.pendingMarks[s.formNo] || { marks: s.marks, status: s.status || "Pending" };
+        const current = state.pendingMarks[s.formNo] || { marks: s.marks, status: s.status || "Pending", booklet: s.booklet };
         const isAbsent = current.status === "Absent";
+        const bklLabel = current.booklet || s.booklet;
         return `
           <div class="bg-white p-3.5 rounded-xl border border-slate-200 shadow-xs flex flex-col justify-between gap-2.5">
             <div class="flex items-start justify-between gap-2">
@@ -765,7 +848,7 @@
                 <div class="flex flex-wrap items-center gap-1.5">
                   <span class="px-2 py-0.5 bg-slate-100 text-slate-800 font-mono text-xs font-bold rounded">${escapeHtml(s.formNo)}</span>
                   <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${s.gender === 'Girl' ? 'bg-pink-100 text-pink-800' : 'bg-sky-100 text-sky-800'}">${escapeHtml(s.gender)}</span>
-                  ${s.booklet ? `<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 text-[11px] font-extrabold rounded">Set ${escapeHtml(s.booklet)}</span>` : ""}
+                  ${bklLabel ? `<span class="px-1.5 py-0.5 bg-indigo-100 text-indigo-800 text-[11px] font-extrabold rounded">Set ${escapeHtml(bklLabel)}</span>` : `<span class="px-1.5 py-0.5 bg-amber-50 text-amber-700 text-[10px] font-semibold rounded">Set Unassigned</span>`}
                 </div>
                 <div class="font-bold text-sm text-slate-900 truncate mt-1">${escapeHtml(s.studentName)}</div>
                 <div class="text-xs text-slate-500 truncate">C/O: ${escapeHtml(s.fatherName)}</div>
@@ -840,15 +923,15 @@
       }
     }
 
-    /* ================= CANDIDATE BOOKLET EVALUATION OVERLAY ================= */
+    /* ================= CANDIDATE BOOKLET EVALUATION OVERLAY (EXAMINER SELECTS BOOKLET) ================= */
     function openBookletOverlay(formNo) {
       const student = state.examinerData.students.find(s => s.formNo === formNo);
       if (!student) return;
 
       state.overlayCandidate = student;
       const validBooklets = ["A", "B", "C", "D"];
-      const assigned = (student.booklet || "").toUpperCase();
-      state.overlayBooklet = validBooklets.includes(assigned) ? assigned : "A";
+      const existingSet = (student.booklet || "").toUpperCase();
+      state.overlayBooklet = validBooklets.includes(existingSet) ? existingSet : "A";
       state.overlaySelections = {};
 
       document.getElementById("ovFormNo").textContent = student.formNo;
@@ -858,7 +941,7 @@
       gBadge.className = `px-2 py-0.5 rounded-full text-[10px] font-extrabold ${student.gender === 'Girl' ? 'bg-pink-500 text-white' : 'bg-sky-500 text-slate-950'}`;
 
       document.getElementById("ovFatherName").textContent = `Father's Name: ${student.fatherName}`;
-      document.getElementById("ovBookletSelect").value = state.overlayBooklet;
+      updateOverlaySetButtons();
 
       const locked = !state.examinerData.marksEntryOpen;
       const confirmBtn = document.getElementById("btnConfirmOverlayScore");
@@ -880,8 +963,19 @@
       ov.classList.remove("flex");
     }
 
+    function updateOverlaySetButtons() {
+      ["A", "B", "C", "D"].forEach(set => {
+        const btn = document.getElementById(`ovSetBtn${set}`);
+        btn.className = set === state.overlayBooklet
+          ? "px-3 py-1.5 rounded-lg text-xs font-extrabold bg-amber-400 text-slate-950 shadow-xs"
+          : "px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-700 text-slate-200 hover:bg-slate-600";
+      });
+      document.getElementById("ovBtnSetLabel").textContent = state.overlayBooklet;
+    }
+
     function changeOverlayBooklet(newSet) {
       state.overlayBooklet = newSet;
+      updateOverlaySetButtons();
       renderOverlayQuestions();
       recalculateOverlayScore();
     }
@@ -998,10 +1092,10 @@
           action: "saveMarks",
           role: "EXAMINER",
           pin: state.examinerPin,
-          updates: [{ formNo, marks: netMarks, status: "Present" }]
+          updates: [{ formNo, booklet: state.overlayBooklet, marks: netMarks, status: "Present" }]
         });
         closeBookletOverlay();
-        showToast(`Saved ${netMarks} marks for ${state.overlayCandidate.studentName} (${formNo})!`);
+        showToast(`Saved Booklet ${state.overlayBooklet} & ${netMarks} marks for ${state.overlayCandidate.studentName}!`);
         await loadExaminerData();
       } catch (e) {
         showToast(e.message, true);
@@ -1071,6 +1165,7 @@
       }
 
       renderAdminTable();
+      renderExportTab();
     }
 
     function renderAdminTable() {
@@ -1081,7 +1176,9 @@
       document.getElementById("adminCountBadge").textContent = `Total: ${students.length} (Boys: ${boysCnt}, Girls: ${girlsCnt})`;
 
       const filtered = students.filter(s =>
-        s.formNo.toLowerCase().includes(q) || s.studentName.toLowerCase().includes(q)
+        s.formNo.toLowerCase().includes(q) ||
+        s.studentName.toLowerCase().includes(q) ||
+        (s.section && `sec ${s.section.toLowerCase()}`.includes(q))
       );
 
       document.getElementById("adminTableBody").innerHTML = filtered.map(s => `
@@ -1174,7 +1271,174 @@
       }
     }
 
-    /* ================= BULK IMPORT MODAL ================= */
+    /* ================= EXPORT TAB LOGIC (SEPARATE BOYS & GIRLS SORTED BY FORM NO. ASCENDING) ================= */
+    function getGenderSortedByFormNo(gender) {
+      const students = state.adminData?.students || [];
+      return students
+        .filter(s => s.gender === gender)
+        .sort((a, b) => a.formNo.localeCompare(b.formNo, "en", { numeric: true, sensitivity: "base" }));
+    }
+
+    function renderExportTab() {
+      const authNotice = document.getElementById("exportAuthNotice");
+      const workspace = document.getElementById("exportWorkspace");
+
+      if (!state.adminPin || !state.adminData) {
+        authNotice.classList.remove("hidden");
+        workspace.classList.add("hidden");
+        return;
+      }
+
+      authNotice.classList.add("hidden");
+      workspace.classList.remove("hidden");
+
+      const boys = getGenderSortedByFormNo("Boy");
+      const girls = getGenderSortedByFormNo("Girl");
+
+      document.getElementById("expBoysCount").textContent = `${boys.length} Boys`;
+      document.getElementById("expGirlsCount").textContent = `${girls.length} Girls`;
+
+      const mapRow = s => `
+        <tr class="hover:bg-slate-50">
+          <td class="py-2 px-2.5 font-mono font-bold text-slate-900">${escapeHtml(s.formNo)}</td>
+          <td class="py-2 px-2.5 font-semibold text-slate-900">
+            ${escapeHtml(s.studentName)}
+            <div class="text-[10px] text-slate-400">C/O: ${escapeHtml(s.fatherName || "-")}</div>
+          </td>
+          <td class="py-2 px-2.5 text-center font-bold text-slate-600">${escapeHtml(s.booklet || "-")}</td>
+          <td class="py-2 px-2.5 text-center font-extrabold ${s.status === 'Absent' ? 'text-rose-600' : 'text-indigo-700'}">
+            ${s.status === "Absent" ? "ABS" : (s.marks !== "" ? s.marks : "-")}
+          </td>
+          <td class="py-2 px-2.5 text-center font-extrabold text-emerald-700">${s.newRoll !== "" ? `#${s.newRoll}` : "-"}</td>
+          <td class="py-2 px-2.5 text-center font-extrabold text-slate-800">${s.section ? `Sec ${escapeHtml(s.section)}` : "-"}</td>
+        </tr>
+      `;
+
+      document.getElementById("expBoysBody").innerHTML = boys.length
+        ? boys.map(mapRow).join("")
+        : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No Boy candidates registered.</td></tr>`;
+
+      document.getElementById("expGirlsBody").innerHTML = girls.length
+        ? girls.map(mapRow).join("")
+        : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No Girl candidates registered.</td></tr>`;
+    }
+
+    function downloadGenderCSV(gender) {
+      const list = getGenderSortedByFormNo(gender);
+      if (list.length === 0) return showToast(`No ${gender} records available to export.`, true);
+
+      const headers = ["FormNo", "StudentName", "FatherName", "Gender", "Booklet", "Status", "ObtainedMarks", "ClassV_NewRoll", "AllottedSection"];
+      const csvLines = [headers.join(",")];
+
+      list.forEach(s => {
+        const row = [
+          s.formNo,
+          s.studentName,
+          s.fatherName,
+          s.gender,
+          s.booklet || "",
+          s.status || "Pending",
+          s.status === "Absent" ? "Absent" : (s.marks !== "" ? s.marks : ""),
+          s.newRoll !== "" ? s.newRoll : "",
+          s.section || ""
+        ].map(val => `"${String(val).replace(/"/g, '""')}"`);
+        csvLines.push(row.join(","));
+      });
+
+      const blob = new Blob(["\uFEFF" + csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `Patkabari_ClassV_${gender === "Boy" ? "Boys" : "Girls"}_Result_By_FormNo.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      showToast(`Exported ${gender === "Boy" ? "Boys" : "Girls"} CSV (${list.length} records)!`);
+    }
+
+    function printFormOrderResults() {
+      const boys = getGenderSortedByFormNo("Boy");
+      const girls = getGenderSortedByFormNo("Girl");
+      if (boys.length === 0 && girls.length === 0) {
+        return showToast("No student records available to print.", true);
+      }
+
+      const todayStr = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
+      const groups = [
+        { label: "BOYS RESULT SHEET (SORTED BY FORM NO. ASCENDING)", note: "Odd Roll → Section A  |  Even Roll → Section C", list: boys },
+        { label: "GIRLS RESULT SHEET (SORTED BY FORM NO. ASCENDING)", note: "Odd Roll → Section B  |  Even Roll → Section D", list: girls }
+      ];
+
+      const pages = [];
+      groups.forEach(grp => {
+        if (grp.list.length === 0) return;
+        const rowsHtml = grp.list.map((s, idx) => `
+          <tr>
+            <td style="text-align:center;">${idx + 1}</td>
+            <td style="text-align:center;font-family:monospace;font-weight:800;">${escapeHtml(s.formNo)}</td>
+            <td style="font-weight:700;">${escapeHtml(s.studentName)}</td>
+            <td>${escapeHtml(s.fatherName || "—")}</td>
+            <td style="text-align:center;font-weight:700;">${escapeHtml(s.booklet || "—")}</td>
+            <td style="text-align:center;font-weight:800;">${s.status === "Absent" ? "ABSENT" : (s.marks !== "" ? s.marks : "—")}</td>
+            <td style="text-align:center;font-weight:900;">${s.newRoll !== "" ? s.newRoll : "—"}</td>
+            <td style="text-align:center;font-weight:900;">${s.section ? `Sec ${escapeHtml(s.section)}` : "—"}</td>
+          </tr>
+        `).join("");
+
+        pages.push(`
+          <div class="register-page">
+            <div style="display:flex;align-items:center;justify-content:center;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:8px;">
+              ${state.schoolLogo ? `<img src="${escapeHtml(state.schoolLogo)}" style="width:44px;height:44px;object-fit:contain;" />` : ""}
+              <div style="text-align:center;">
+                <div style="font-size:17px;font-weight:900;text-transform:uppercase;">${escapeHtml(state.schoolName)}</div>
+                <div style="font-size:12px;font-weight:700;color:#1e293b;margin-top:2px;">CLASS V ADMISSION TEST — FORM-WISE MERIT & SECTION RESULT (2026)</div>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:6px 10px;background:#f1f5f9;border:1px solid #94a3b8;border-radius:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+              <div>
+                <div style="font-size:12.5px;font-weight:900;color:#0f172a;">${grp.label}</div>
+                <div style="font-size:10px;font-weight:600;color:#334155;">${grp.note}</div>
+              </div>
+              <span style="font-size:11px;font-weight:700;color:#334155;">Total: ${grp.list.length} | Date: ${todayStr}</span>
+            </div>
+
+            <table class="register-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;">Sl.</th>
+                  <th style="width:85px;">Form No.</th>
+                  <th>Student's Name</th>
+                  <th>Father's Name</th>
+                  <th style="width:45px;">Set</th>
+                  <th style="width:65px;">Marks</th>
+                  <th style="width:65px;">New Roll</th>
+                  <th style="width:65px;">Section</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml}</tbody>
+            </table>
+
+            <div style="display:flex;justify-content:flex-end;margin-top:40px;padding:0 12px;font-size:11px;font-weight:700;color:#1e293b;">
+              <div style="border-top:1px solid #334155;padding-top:4px;width:210px;text-align:center;">
+                Signature of Teacher-in-Charge / H.M.
+              </div>
+            </div>
+          </div>
+        `);
+      });
+
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = pages.join("");
+      printArea.classList.remove("hidden");
+      setTimeout(() => {
+        window.print();
+        printArea.classList.add("hidden");
+      }, 300);
+    }
+
+    /* ================= BULK IMPORT MODAL (NO BOOKLET) ================= */
     function openBulkModal() {
       document.getElementById("bulkModal").classList.remove("hidden");
       document.getElementById("bulkModal").classList.add("flex");
@@ -1193,8 +1457,7 @@
           formNo: (parts[0] || "").trim(),
           studentName: (parts[1] || "").trim(),
           fatherName: (parts[2] || "").trim(),
-          gender: (parts[3] || "Boy").trim(),
-          booklet: (parts[4] || "").trim().toUpperCase()
+          gender: (parts[3] || "Boy").trim()
         };
       }).filter(x => x.formNo && x.studentName);
 
@@ -1234,7 +1497,7 @@
                   FORM: ${escapeHtml(s.formNo)}
                 </span>
                 <span style="font-size:8px;font-weight:800;border:1px solid #0f172a;padding:0.5px 4px;border-radius:3px;">
-                  ${escapeHtml(s.gender.toUpperCase())}${s.booklet ? ` | SET: ${escapeHtml(s.booklet)}` : ""}
+                  ${escapeHtml(s.gender.toUpperCase())}
                 </span>
               </div>
               <div style="font-size:10px;font-weight:800;color:#000;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
@@ -1255,6 +1518,99 @@
       }
 
       printArea.innerHTML = pagesHtml.join("");
+      printArea.classList.remove("hidden");
+      setTimeout(() => {
+        window.print();
+        printArea.classList.add("hidden");
+      }, 300);
+    }
+
+    /* ================= A4 SECTION-WISE ADMISSION REGISTER GENERATOR (SECTIONS A, B, C, D) ================= */
+    function printSectionRegisters() {
+      const students = state.adminData?.students || [];
+      const rankedStudents = students.filter(s => s.section && s.newRoll !== "");
+
+      if (rankedStudents.length === 0) {
+        return showToast("Please click 'Generate Gender Rank & Sections' first before printing registers.", true);
+      }
+
+      const sectionMeta = [
+        { code: "A", title: "CLASS V — SECTION A (BOYS — ODD ROLLS)" },
+        { code: "B", title: "CLASS V — SECTION B (GIRLS — ODD ROLLS)" },
+        { code: "C", title: "CLASS V — SECTION C (BOYS — EVEN ROLLS)" },
+        { code: "D", title: "CLASS V — SECTION D (GIRLS — EVEN ROLLS)" }
+      ];
+
+      const todayStr = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
+      const pages = [];
+
+      sectionMeta.forEach(sec => {
+        const list = rankedStudents
+          .filter(s => String(s.section).toUpperCase() === sec.code)
+          .sort((a, b) => Number(a.newRoll) - Number(b.newRoll));
+
+        if (list.length === 0) return;
+
+        const rowsHtml = list.map((s, idx) => `
+          <tr>
+            <td style="text-align:center;font-weight:600;">${idx + 1}</td>
+            <td style="text-align:center;font-weight:800;font-size:12px;">${s.newRoll}</td>
+            <td style="text-align:center;font-family:monospace;font-weight:700;">${escapeHtml(s.formNo)}</td>
+            <td style="font-weight:700;">${escapeHtml(s.studentName)}</td>
+            <td>${escapeHtml(s.fatherName || "—")}</td>
+            <td style="text-align:center;">${escapeHtml(s.gender)}</td>
+            <td style="text-align:center;font-weight:700;">${s.marks}</td>
+            <td style="width:120px;"></td>
+          </tr>
+        `).join("");
+
+        pages.push(`
+          <div class="register-page">
+            <div style="display:flex;align-items:center;justify-content:center;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:8px;">
+              ${state.schoolLogo ? `<img src="${escapeHtml(state.schoolLogo)}" style="width:44px;height:44px;object-fit:contain;" />` : ""}
+              <div style="text-align:center;">
+                <div style="font-size:17px;font-weight:900;letter-spacing:0.3px;text-transform:uppercase;">${escapeHtml(state.schoolName)}</div>
+                <div style="font-size:12px;font-weight:700;color:#1e293b;margin-top:2px;">OFFICIAL CLASS V ADMISSION & ATTENDANCE REGISTER (SESSION 2026)</div>
+              </div>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:6px 10px;background:#f1f5f9;border:1px solid #94a3b8;border-radius:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+              <span style="font-size:13px;font-weight:900;color:#0f172a;">${sec.title}</span>
+              <span style="font-size:11px;font-weight:700;color:#334155;">Total Admitted: ${list.length}  |  Date: ${todayStr}</span>
+            </div>
+
+            <table class="register-table">
+              <thead>
+                <tr>
+                  <th style="width:38px;">Sl.</th>
+                  <th style="width:65px;">Class V Roll</th>
+                  <th style="width:85px;">Form No.</th>
+                  <th>Student's Name</th>
+                  <th>Father's Name</th>
+                  <th style="width:55px;">Gender</th>
+                  <th style="width:55px;">Marks</th>
+                  <th style="width:125px;">Guardian / Student Sign</th>
+                </tr>
+              </thead>
+              <tbody>
+                ${rowsHtml}
+              </tbody>
+            </table>
+
+            <div style="display:flex;justify-content:space-between;margin-top:42px;padding:0 12px;font-size:11px;font-weight:700;color:#1e293b;">
+              <div style="border-top:1px solid #334155;padding-top:4px;width:180px;text-align:center;">
+                Signature of Class Teacher (Sec ${sec.code})
+              </div>
+              <div style="border-top:1px solid #334155;padding-top:4px;width:210px;text-align:center;">
+                Signature of Teacher-in-Charge / H.M.
+              </div>
+            </div>
+          </div>
+        `);
+      });
+
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = pages.join("");
       printArea.classList.remove("hidden");
       setTimeout(() => {
         window.print();
