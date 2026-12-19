@@ -9,9 +9,11 @@
     @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700&display=swap');
     body { font-family: 'Inter', 'Noto Sans Bengali', sans-serif; background-color: #f1f5f9; color: #0f172a; }
 
-    /* EXACT A4 PRINT LAYOUT FOR STICKERS (7x3 = 21/PAGE), SECTION REGISTERS & EXPORT LISTS */
+    /* EXACT A4 PRINT LAYOUTS: STICKERS (7x3), SECTION/FORM/ATTENDANCE REGISTERS, & LANDSCAPE ROOM STICKERS */
     @media print {
       @page { size: A4 portrait; margin: 8mm; }
+      @page roomLandscape { size: A4 landscape; margin: 10mm; }
+
       body * { visibility: hidden; }
       #printArea, #printArea * { visibility: visible; }
       #printArea {
@@ -34,7 +36,7 @@
         box-sizing: border-box; overflow: hidden; background: #fff;
       }
 
-      /* 2. Section-Wise & Form-Order Register Pages */
+      /* 2. Section-Wise, Form-Order & Room Attendance Register Pages */
       .register-page {
         page-break-after: always;
         width: 100%;
@@ -63,6 +65,25 @@
       .register-table tr {
         page-break-inside: avoid;
       }
+
+      /* 3. A4 Landscape Room Stickers */
+      .room-sticker-page {
+        page: roomLandscape;
+        page-break-after: always;
+        width: 100%;
+        height: 185mm;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        border: 6px solid #0f172a;
+        border-radius: 16px;
+        padding: 16mm;
+        box-sizing: border-box;
+        text-align: center;
+        background: #fff;
+      }
+      .room-sticker-page:last-child { page-break-after: auto; }
     }
   </style>
 </head>
@@ -87,6 +108,7 @@
         <button onclick="switchTab('public')" id="btnTabPublic" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white">Result</button>
         <button onclick="switchTab('examiner')" id="btnTabExaminer" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Examiner</button>
         <button onclick="switchTab('admin')" id="btnTabAdmin" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Admin</button>
+        <button onclick="switchTab('rooms')" id="btnTabRooms" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Rooms</button>
         <button onclick="switchTab('export')" id="btnTabExport" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Export</button>
       </div>
     </div>
@@ -187,9 +209,10 @@
 
         <div class="bg-white p-4 rounded-xl shadow-xs border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
           <div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-2">
               <h2 class="text-base font-extrabold text-slate-800">Candidate Booklet Evaluation & Marks</h2>
               <span id="examinerBadge" class="px-2 py-0.5 bg-indigo-100 text-indigo-800 rounded-full text-[11px] font-bold"></span>
+              <span id="examinerScopeBadge" class="px-2 py-0.5 bg-amber-100 text-amber-800 rounded-full text-[11px] font-bold"></span>
             </div>
             <p class="text-xs text-slate-500 mt-0.5">Tap <b>Evaluate Booklet</b>, select the candidate's Booklet Set (A/B/C/D), and tick answers (+4 / -1 auto-calculated).</p>
           </div>
@@ -280,7 +303,7 @@
               <button onclick="saveBrandingSettings()" class="py-2 bg-indigo-600 text-white font-bold rounded-lg text-xs">Update Branding</button>
             </div>
             <div class="border-t border-slate-100 pt-3">
-              <div class="text-xs font-bold text-slate-700 mb-1.5">Registered Examiners (Manage PINs in 'Examiners' Sheet Tab):</div>
+              <div class="text-xs font-bold text-slate-700 mb-1.5">Registered Examiners (Manage PINs in 'Examiners' Sheet Tab, Scopes in 'Rooms' Tab):</div>
               <div id="adminExaminerList" class="flex flex-wrap gap-2"></div>
             </div>
           </div>
@@ -314,7 +337,87 @@
       </div>
     </section>
 
-    <!-- ==================== 4. EXPORT RESULTS TAB (SEPARATE BOYS & GIRLS BY FORM NO. ASCENDING) ==================== -->
+    <!-- ==================== 4. ROOM STICKERS, ATTENDANCE & EXAMINER SCOPE TAB ==================== -->
+    <section id="viewRooms" class="hidden space-y-5">
+      <div id="roomsAuthNotice" class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center space-y-3">
+        <div class="w-12 h-12 bg-slate-100 text-slate-700 rounded-full flex items-center justify-center mx-auto text-xl font-bold">🔒</div>
+        <h2 class="text-base font-extrabold text-slate-800">Admin Login Required</h2>
+        <p class="text-xs text-slate-500">Please unlock Admin Control Panel first to manage exam rooms, print A4 landscape room stickers, attendance sheets, and examiner ranges.</p>
+        <button onclick="switchTab('admin')" class="px-5 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl">Go to Admin Login</button>
+      </div>
+
+      <div id="roomsWorkspace" class="hidden space-y-5">
+        <!-- Room Allocation Card -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-extrabold text-slate-900">Exam Room Allocations & A4 Prints</h2>
+              <p class="text-xs text-slate-500">Assign Form No. ranges & gender to rooms, then print A4 Landscape Room Stickers or A4 Attendance Sheets.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button onclick="printAllRoomStickers()" class="px-3.5 py-2 bg-indigo-700 hover:bg-indigo-800 text-white rounded-xl text-xs font-bold shadow-xs">
+                🪧 Print All Room Stickers (A4 Landscape)
+              </button>
+              <button onclick="printRoomAttendanceSheets()" class="px-3.5 py-2 bg-slate-900 hover:bg-slate-800 text-white rounded-xl text-xs font-bold shadow-xs">
+                📋 Print Attendance Sheets (A4)
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+            <input type="text" id="rmNo" placeholder="Room No. (e.g. 101)" class="px-3 py-2 border border-slate-300 rounded-lg text-xs font-bold" />
+            <input type="number" id="rmFrom" placeholder="Form From (e.g. 1)" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+            <input type="number" id="rmTo" placeholder="Form To (e.g. 30)" class="px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+            <select id="rmGender" class="px-3 py-2 border border-slate-300 rounded-lg text-xs font-semibold">
+              <option value="ALL">All (Boys & Girls)</option>
+              <option value="Boy">Boys Only</option>
+              <option value="Girl">Girls Only</option>
+            </select>
+            <button onclick="saveRoom()" class="py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs col-span-2 sm:col-span-1">Save Room</button>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-800 text-white text-[11px] uppercase">
+                  <th class="py-2 px-3">Room No.</th>
+                  <th class="py-2 px-3 text-center">Form Range</th>
+                  <th class="py-2 px-3 text-center">Gender</th>
+                  <th class="py-2 px-3 text-center">Candidates</th>
+                  <th class="py-2 px-3 text-center">Print / Action</th>
+                </tr>
+              </thead>
+              <tbody id="roomsTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Examiner Range & Gender Assignment Card -->
+        <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs space-y-3">
+          <div>
+            <h2 class="text-base font-extrabold text-slate-900">Examiner Marks Entry Assignment (Form Range & Gender)</h2>
+            <p class="text-xs text-slate-500">Restrict each examiner so they only see and enter marks for their assigned Form No. range & gender.</p>
+          </div>
+
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-800 text-white text-[11px] uppercase">
+                  <th class="py-2 px-3">Examiner</th>
+                  <th class="py-2 px-3 text-center">Form From</th>
+                  <th class="py-2 px-3 text-center">Form To</th>
+                  <th class="py-2 px-3 text-center">Gender Scope</th>
+                  <th class="py-2 px-3 text-center">Save Scope</th>
+                </tr>
+              </thead>
+              <tbody id="examinerScopeTableBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 5. EXPORT RESULTS TAB (SEPARATE BOYS & GIRLS BY FORM NO. ASCENDING) ==================== -->
     <section id="viewExport" class="hidden space-y-5">
       <div id="exportAuthNotice" class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center space-y-3">
         <div class="w-12 h-12 bg-slate-100 text-slate-700 rounded-full flex items-center justify-center mx-auto text-xl font-bold">🔒</div>
@@ -324,7 +427,6 @@
       </div>
 
       <div id="exportWorkspace" class="hidden space-y-5">
-        <!-- Export Action Header -->
         <div class="bg-white p-4 rounded-2xl border border-slate-200 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-3">
           <div>
             <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Export Separate Results (Boys & Girls — Form No. Ascending)</h2>
@@ -343,9 +445,7 @@
           </div>
         </div>
 
-        <!-- Two Separate Tables: Boys (Left/Top) & Girls (Right/Bottom) -->
         <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          <!-- BOYS TABLE -->
           <div class="bg-white rounded-xl border border-sky-200 shadow-xs overflow-hidden">
             <div class="bg-sky-800 text-white px-4 py-3 flex items-center justify-between">
               <div>
@@ -371,7 +471,6 @@
             </div>
           </div>
 
-          <!-- GIRLS TABLE -->
           <div class="bg-white rounded-xl border border-pink-200 shadow-xs overflow-hidden">
             <div class="bg-pink-800 text-white px-4 py-3 flex items-center justify-between">
               <div>
@@ -402,7 +501,7 @@
 
   </main>
 
-  <!-- ==================== MOBILE-FIRST STUDENT REGISTRATION OVERLAY (NO BOOKLET FIELD) ==================== -->
+  <!-- ==================== MOBILE-FIRST STUDENT REGISTRATION OVERLAY ==================== -->
   <div id="registerOverlay" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
     <div class="bg-white w-full sm:max-w-lg rounded-t-3xl sm:rounded-2xl shadow-2xl overflow-hidden">
       <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between">
@@ -455,7 +554,7 @@
     </div>
   </div>
 
-  <!-- ==================== CANDIDATE BOOKLET EVALUATION OVERLAY (EXAMINER PICKS BOOKLET SET HERE) ==================== -->
+  <!-- ==================== CANDIDATE BOOKLET EVALUATION OVERLAY ==================== -->
   <div id="bookletOverlay" class="fixed inset-0 bg-slate-900/75 backdrop-blur-xs z-50 hidden flex-col">
     <div class="bg-slate-900 text-white px-4 py-3 shadow-lg border-b border-slate-700">
       <div class="max-w-4xl mx-auto flex flex-col gap-2.5">
@@ -471,7 +570,6 @@
           <button onclick="closeBookletOverlay()" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 rounded-lg text-xs font-bold text-slate-200">✕ Close</button>
         </div>
 
-        <!-- Examiner Booklet Set Pill Bar + Live Score Counter -->
         <div class="flex flex-wrap items-center justify-between gap-2 bg-slate-800/90 p-2 rounded-xl">
           <div class="flex items-center gap-1.5">
             <span class="text-[11px] font-bold text-slate-300 mr-1">Select Booklet:</span>
@@ -511,7 +609,7 @@
     </div>
   </div>
 
-  <!-- BULK IMPORT MODAL (NO BOOKLET REQUIRED) -->
+  <!-- BULK IMPORT MODAL -->
   <div id="bulkModal" class="fixed inset-0 bg-slate-900/60 z-50 hidden items-center justify-center p-4">
     <div class="bg-white rounded-2xl max-w-lg w-full p-5 space-y-3 shadow-2xl">
       <h3 class="text-base font-extrabold text-slate-800">Bulk Import Applicants</h3>
@@ -633,7 +731,7 @@
     }
 
     function switchTab(tab) {
-      ["public", "examiner", "admin", "export"].forEach(t => {
+      ["public", "examiner", "admin", "rooms", "export"].forEach(t => {
         document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.add("hidden");
         const btn = document.getElementById(`btnTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
         btn.className = t === tab
@@ -642,6 +740,7 @@
       });
       document.getElementById(`view${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove("hidden");
       if (tab === "public") loadPublicData();
+      if (tab === "rooms") renderRoomsTab();
       if (tab === "export") renderExportTab();
     }
 
@@ -714,7 +813,7 @@
       `).join("");
     }
 
-    /* ================= REGISTRATION OVERLAY LOGIC (NO BOOKLET INPUT) ================= */
+    /* ================= REGISTRATION OVERLAY LOGIC ================= */
     function openRegisterOverlay(existingStudent = null) {
       if (existingStudent) {
         document.getElementById("regOverlayTitle").textContent = "Edit Candidate Details";
@@ -811,6 +910,12 @@
         state.pendingMarks = {};
         applyBranding(data.schoolName, data.schoolLogo);
 
+        const scope = data.scope || { formFrom: "ALL", formTo: "ALL", gender: "ALL" };
+        const scopeLabel = (scope.formFrom === "ALL" && scope.formTo === "ALL" && scope.gender === "ALL")
+          ? "Scope: ALL Candidates"
+          : `Scope: Form ${scope.formFrom}–${scope.formTo} | ${scope.gender}`;
+        document.getElementById("examinerScopeBadge").textContent = scopeLabel;
+
         const lockBanner = document.getElementById("examinerLockNotice");
         const saveBtn = document.getElementById("btnSaveExaminerMarks");
         if (!data.marksEntryOpen) {
@@ -836,6 +941,11 @@
       const list = state.examinerData.students.filter(s =>
         s.formNo.toLowerCase().includes(q) || s.studentName.toLowerCase().includes(q)
       );
+
+      if (list.length === 0) {
+        container.innerHTML = `<div class="col-span-full bg-white p-6 rounded-xl text-center text-sm text-slate-400 border border-slate-200">No candidates assigned in your scope / search filter.</div>`;
+        return;
+      }
 
       container.innerHTML = list.map(s => {
         const current = state.pendingMarks[s.formNo] || { marks: s.marks, status: s.status || "Pending", booklet: s.booklet };
@@ -923,7 +1033,7 @@
       }
     }
 
-    /* ================= CANDIDATE BOOKLET EVALUATION OVERLAY (EXAMINER SELECTS BOOKLET) ================= */
+    /* ================= CANDIDATE BOOKLET EVALUATION OVERLAY ================= */
     function openBookletOverlay(formNo) {
       const student = state.examinerData.students.find(s => s.formNo === formNo);
       if (!student) return;
@@ -1165,6 +1275,7 @@
       }
 
       renderAdminTable();
+      renderRoomsTab();
       renderExportTab();
     }
 
@@ -1269,6 +1380,218 @@
       } catch (e) {
         showToast(e.message, true);
       }
+    }
+
+    /* ================= ROOM STICKERS, ATTENDANCE SHEETS & EXAMINER SCOPE ================= */
+    function extractFormNumClient(formNo) {
+      const m = String(formNo || "").trim().match(/(\d+)\s*$/);
+      return m ? Number(m[1]) : NaN;
+    }
+
+    function getStudentsForScope(fromStr, toStr, genderScope) {
+      const students = state.adminData?.students || [];
+      const fromVal = fromStr !== "" ? extractFormNumClient(fromStr) : NaN;
+      const toVal = toStr !== "" ? extractFormNumClient(toStr) : NaN;
+      const gScope = String(genderScope || "ALL").toLowerCase();
+
+      return students.filter(s => {
+        if (gScope !== "all" && gScope !== "") {
+          const targetG = (gScope === "girl" || gScope === "girls") ? "Girl" : "Boy";
+          if (s.gender !== targetG) return false;
+        }
+        const fNum = extractFormNumClient(s.formNo);
+        if (!isNaN(fromVal) && (isNaN(fNum) || fNum < fromVal)) return false;
+        if (!isNaN(toVal) && (isNaN(fNum) || fNum > toVal)) return false;
+        return true;
+      }).sort((a, b) => a.formNo.localeCompare(b.formNo, "en", { numeric: true }));
+    }
+
+    function renderRoomsTab() {
+      const authNotice = document.getElementById("roomsAuthNotice");
+      const workspace = document.getElementById("roomsWorkspace");
+      if (!state.adminPin || !state.adminData) {
+        authNotice.classList.remove("hidden");
+        workspace.classList.add("hidden");
+        return;
+      }
+      authNotice.classList.add("hidden");
+      workspace.classList.remove("hidden");
+
+      const rooms = state.adminData.rooms || [];
+      document.getElementById("roomsTableBody").innerHTML = rooms.length
+        ? rooms.map(r => {
+            const count = getStudentsForScope(r.formFrom, r.formTo, r.gender).length;
+            return `
+              <tr class="hover:bg-slate-50">
+                <td class="py-2 px-3 font-extrabold text-slate-900">Room ${escapeHtml(r.roomNo)}</td>
+                <td class="py-2 px-3 text-center font-mono font-bold">${escapeHtml(r.formFrom || "Start")} – ${escapeHtml(r.formTo || "End")}</td>
+                <td class="py-2 px-3 text-center font-bold">${escapeHtml(r.gender || "ALL")}</td>
+                <td class="py-2 px-3 text-center font-extrabold text-indigo-700">${count}</td>
+                <td class="py-2 px-3 text-center space-x-2">
+                  <button onclick="printSingleRoomSticker('${escapeHtml(r.roomNo)}')" class="text-indigo-700 hover:underline font-bold">Sticker</button>
+                  <button onclick="printRoomAttendanceSheets('${escapeHtml(r.roomNo)}')" class="text-slate-800 hover:underline font-bold">Attendance</button>
+                  <button onclick="deleteRoom('${escapeHtml(r.roomNo)}')" class="text-rose-600 hover:underline font-bold">Del</button>
+                </td>
+              </tr>
+            `;
+          }).join("")
+        : `<tr><td colspan="5" class="py-5 text-center text-slate-400">No rooms configured yet.</td></tr>`;
+
+      const examiners = state.adminData.examiners || [];
+      document.getElementById("examinerScopeTableBody").innerHTML = examiners.map(ex => `
+        <tr>
+          <td class="py-2 px-3 font-bold text-slate-900">${escapeHtml(ex.name)} <span class="text-slate-400 font-normal">(${escapeHtml(ex.id)})</span></td>
+          <td class="py-2 px-3 text-center"><input type="number" id="exFrom_${escapeHtml(ex.id)}" value="${escapeHtml(ex.formFrom || "")}" placeholder="All" class="w-20 px-2 py-1 border border-slate-300 rounded text-center text-xs" /></td>
+          <td class="py-2 px-3 text-center"><input type="number" id="exTo_${escapeHtml(ex.id)}" value="${escapeHtml(ex.formTo || "")}" placeholder="All" class="w-20 px-2 py-1 border border-slate-300 rounded text-center text-xs" /></td>
+          <td class="py-2 px-3 text-center">
+            <select id="exGen_${escapeHtml(ex.id)}" class="px-2 py-1 border border-slate-300 rounded text-xs font-semibold">
+              <option value="ALL" ${ex.assignedGender === "ALL" || !ex.assignedGender ? "selected" : ""}>All</option>
+              <option value="Boy" ${ex.assignedGender === "Boy" ? "selected" : ""}>Boys Only</option>
+              <option value="Girl" ${ex.assignedGender === "Girl" ? "selected" : ""}>Girls Only</option>
+            </select>
+          </td>
+          <td class="py-2 px-3 text-center">
+            <button onclick="saveExaminerScopeUI('${escapeHtml(ex.id)}')" class="px-3 py-1 bg-indigo-600 hover:bg-indigo-700 text-white rounded text-xs font-bold">Save</button>
+          </td>
+        </tr>
+      `).join("");
+    }
+
+    async function saveRoom() {
+      const roomNo = document.getElementById("rmNo").value.trim();
+      const formFrom = document.getElementById("rmFrom").value.trim();
+      const formTo = document.getElementById("rmTo").value.trim();
+      const gender = document.getElementById("rmGender").value;
+      if (!roomNo) return showToast("Enter a Room Number.", true);
+      try {
+        const data = await callApi({ action: "saveRoom", pin: state.adminPin, roomNo, formFrom, formTo, gender });
+        syncAdminUI(data);
+        document.getElementById("rmNo").value = "";
+        document.getElementById("rmFrom").value = "";
+        document.getElementById("rmTo").value = "";
+        showToast(`Saved Room ${roomNo}!`);
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function deleteRoom(roomNo) {
+      if (!confirm(`Delete Room ${roomNo}?`)) return;
+      try {
+        const data = await callApi({ action: "deleteRoom", pin: state.adminPin, roomNo });
+        syncAdminUI(data);
+        showToast(`Deleted Room ${roomNo}.`);
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    async function saveExaminerScopeUI(examinerId) {
+      const formFrom = document.getElementById(`exFrom_${examinerId}`).value.trim();
+      const formTo = document.getElementById(`exTo_${examinerId}`).value.trim();
+      const assignedGender = document.getElementById(`exGen_${examinerId}`).value;
+      try {
+        const data = await callApi({ action: "saveExaminerScope", pin: state.adminPin, examinerId, formFrom, formTo, assignedGender });
+        syncAdminUI(data);
+        showToast(`Updated assignment for ${examinerId}!`);
+      } catch (e) { showToast(e.message, true); }
+    }
+
+    function buildRoomStickerHtml(r) {
+      const count = getStudentsForScope(r.formFrom, r.formTo, r.gender).length;
+      const gLabel = r.gender === "Boy" ? "BOYS ONLY" : r.gender === "Girl" ? "GIRLS ONLY" : "BOYS & GIRLS";
+      return `
+        <div class="room-sticker-page">
+          <div style="font-size:24px;font-weight:900;text-transform:uppercase;color:#0f172a;letter-spacing:0.5px;">${escapeHtml(state.schoolName)}</div>
+          <div style="font-size:16px;font-weight:700;color:#334155;margin-top:4px;border-bottom:2px solid #0f172a;padding-bottom:8px;width:85%;">
+            CLASS V ADMISSION TEST — 2026
+          </div>
+          <div style="font-size:120px;font-weight:900;line-height:1;color:#000;margin:18px 0;letter-spacing:-2px;">
+            ROOM ${escapeHtml(r.roomNo)}
+          </div>
+          <div style="background:#0f172a;color:#fff;padding:12px 34px;border-radius:12px;font-size:38px;font-weight:900;font-family:monospace;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+            FORM: ${escapeHtml(r.formFrom || "START")} TO ${escapeHtml(r.formTo || "END")}
+          </div>
+          <div style="margin-top:18px;font-size:22px;font-weight:800;color:#1e293b;">
+            ${gLabel} &nbsp;|&nbsp; TOTAL CANDIDATES: ${count}
+          </div>
+        </div>
+      `;
+    }
+
+    function printAllRoomStickers() {
+      const rooms = state.adminData?.rooms || [];
+      if (!rooms.length) return showToast("No rooms added yet.", true);
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = rooms.map(buildRoomStickerHtml).join("");
+      printArea.classList.remove("hidden");
+      setTimeout(() => { window.print(); printArea.classList.add("hidden"); }, 300);
+    }
+
+    function printSingleRoomSticker(roomNo) {
+      const room = (state.adminData?.rooms || []).find(r => r.roomNo === roomNo);
+      if (!room) return;
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = buildRoomStickerHtml(room);
+      printArea.classList.remove("hidden");
+      setTimeout(() => { window.print(); printArea.classList.add("hidden"); }, 300);
+    }
+
+    function printRoomAttendanceSheets(onlyRoomNo = "") {
+      const allRooms = state.adminData?.rooms || [];
+      const rooms = onlyRoomNo ? allRooms.filter(r => r.roomNo === onlyRoomNo) : allRooms;
+      if (!rooms.length) return showToast("No rooms configured.", true);
+
+      const todayStr = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
+      const pages = rooms.map(r => {
+        const list = getStudentsForScope(r.formFrom, r.formTo, r.gender);
+        const rowsHtml = list.map((s, idx) => `
+          <tr>
+            <td style="text-align:center;font-weight:600;">${idx + 1}</td>
+            <td style="text-align:center;font-family:monospace;font-weight:800;font-size:12px;">${escapeHtml(s.formNo)}</td>
+            <td style="font-weight:700;">${escapeHtml(s.studentName)}</td>
+            <td>${escapeHtml(s.fatherName || "—")}</td>
+            <td style="text-align:center;">${escapeHtml(s.gender)}</td>
+            <td style="width:60px;"></td>
+            <td style="width:130px;height:28px;"></td>
+          </tr>
+        `).join("");
+
+        return `
+          <div class="register-page">
+            <div style="display:flex;align-items:center;justify-content:center;gap:12px;border-bottom:2px solid #0f172a;padding-bottom:8px;">
+              ${state.schoolLogo ? `<img src="${escapeHtml(state.schoolLogo)}" style="width:42px;height:42px;object-fit:contain;" />` : ""}
+              <div style="text-align:center;">
+                <div style="font-size:17px;font-weight:900;text-transform:uppercase;">${escapeHtml(state.schoolName)}</div>
+                <div style="font-size:12px;font-weight:700;color:#1e293b;">CLASS V ADMISSION TEST — CANDIDATE ATTENDANCE SHEET (2026)</div>
+              </div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;padding:6px 10px;background:#f1f5f9;border:1px solid #94a3b8;border-radius:4px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+              <span style="font-size:13px;font-weight:900;">ROOM NO.: ${escapeHtml(r.roomNo)} &nbsp;|&nbsp; FORM: ${escapeHtml(r.formFrom || "START")} – ${escapeHtml(r.formTo || "END")} (${escapeHtml(r.gender)})</span>
+              <span style="font-size:11px;font-weight:700;">Total: ${list.length} | Date: ${todayStr}</span>
+            </div>
+            <table class="register-table">
+              <thead>
+                <tr>
+                  <th style="width:36px;">Sl.</th>
+                  <th style="width:82px;">Form No.</th>
+                  <th>Student's Name</th>
+                  <th>Father's Name</th>
+                  <th style="width:52px;">Gender</th>
+                  <th style="width:60px;">Booklet</th>
+                  <th style="width:130px;">Candidate Signature</th>
+                </tr>
+              </thead>
+              <tbody>${rowsHtml || `<tr><td colspan="7" style="text-align:center;padding:18px;">No candidates in this room range.</td></tr>`}</tbody>
+            </table>
+            <div style="display:flex;justify-content:space-between;margin-top:42px;padding:0 12px;font-size:11px;font-weight:700;color:#1e293b;">
+              <div style="border-top:1px solid #334155;padding-top:4px;width:180px;text-align:center;">Signature of Invigilator</div>
+              <div style="border-top:1px solid #334155;padding-top:4px;width:210px;text-align:center;">Signature of Officer-in-Charge / TIC</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = pages;
+      printArea.classList.remove("hidden");
+      setTimeout(() => { window.print(); printArea.classList.add("hidden"); }, 300);
     }
 
     /* ================= EXPORT TAB LOGIC (SEPARATE BOYS & GIRLS SORTED BY FORM NO. ASCENDING) ================= */
@@ -1438,7 +1761,7 @@
       }, 300);
     }
 
-    /* ================= BULK IMPORT MODAL (NO BOOKLET) ================= */
+    /* ================= BULK IMPORT MODAL ================= */
     function openBulkModal() {
       document.getElementById("bulkModal").classList.remove("hidden");
       document.getElementById("bulkModal").classList.add("flex");
@@ -1472,8 +1795,7 @@
       }
     }
 
-    /* ================= A4 SEAT BENCH STICKER PDF GENERATOR (7 x 3 = 21 / PAGE) ================= */
-   /* ================= A4 SEAT BENCH STICKER PDF GENERATOR (7 x 3 = 21 / PAGE) ================= */
+    /* ================= A4 SEAT BENCH STICKER PDF GENERATOR (7 x 3 = 21 / PAGE, CIRCULAR FORM NO.) ================= */
     function printSeatStickers() {
       const students = state.adminData?.students || [];
       if (students.length === 0) return showToast("No students available to generate stickers.", true);
