@@ -80,7 +80,7 @@
             </span>
             <h1 id="schoolName" class="text-xl sm:text-2xl font-black text-slate-900 mt-2.5 tracking-tight">PATKABARI HIGH SCHOOL (H.S.)</h1>
             <p class="text-sm sm:text-base font-bold text-emerald-700 mt-1">পঞ্চম শ্রেণির ভর্তি পরীক্ষার ফলাফল — ২০২৬</p>
-            <p class="text-xs sm:text-sm text-slate-500 mt-1">Enter your Application Form Number below to view your Result, New Roll & Section.</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Enter your Application Form Number and select Boy / Girl to view your Result, New Roll & Section.</p>
           </div>
         </div>
 
@@ -92,8 +92,8 @@
           <button onclick="initPortal()" class="mt-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl">Check Again</button>
         </div>
 
-        <!-- Form Number Input & Search -->
-<form id="searchForm" onsubmit="handleSearch(event)" class="space-y-3 hidden">
+        <!-- Form Number Input & Boy / Girl Selector -->
+        <form id="searchForm" onsubmit="handleSearch(event)" class="space-y-3 hidden">
           <div>
             <input
               type="text"
@@ -215,6 +215,21 @@
   </div>
 
   <script>
+    let selectedGender = "Boy";
+
+    function selectSearchGender(g) {
+      selectedGender = g;
+      const boyBtn = document.getElementById("resBtnBoy");
+      const girlBtn = document.getElementById("resBtnGirl");
+      if (g === "Boy") {
+        boyBtn.className = "py-3 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-900 font-extrabold text-sm transition";
+        girlBtn.className = "py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-sm transition";
+      } else {
+        girlBtn.className = "py-3 rounded-xl border-2 border-pink-600 bg-pink-50 text-pink-900 font-extrabold text-sm transition";
+        boyBtn.className = "py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-sm transition";
+      }
+    }
+
     async function callApi(payload) {
       if (!API_URL || API_URL.includes("YOUR_APPS_SCRIPT")) {
         throw new Error("API_URL is not configured in result.html.");
@@ -278,7 +293,7 @@
       btn.textContent = "Searching...";
 
       try {
-        const res = await callApi({ action: "searchResult", formNo });
+        const res = await callApi({ action: "searchResult", formNo, gender: selectedGender });
         applyBranding(res.schoolName, res.schoolLogo);
 
         if (!res.resultPublished) {
@@ -288,7 +303,7 @@
         }
 
         if (!res.found) {
-          errBox.textContent = res.message || "No candidate found with this Form Number.";
+          errBox.textContent = res.message || `No ${selectedGender} candidate found with this Form Number.`;
           errBox.classList.remove("hidden");
           return;
         }
@@ -345,21 +360,6 @@
     }
 
     window.addEventListener("DOMContentLoaded", initPortal);
-
-    let selectedGender = "Boy";
-
-    function selectSearchGender(g) {
-      selectedGender = g;
-      const boyBtn = document.getElementById("resBtnBoy");
-      const girlBtn = document.getElementById("resBtnGirl");
-      if (g === "Boy") {
-        boyBtn.className = "py-3 rounded-xl border-2 border-sky-600 bg-sky-50 text-sky-900 font-extrabold text-sm transition";
-        girlBtn.className = "py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-sm transition";
-      } else {
-        girlBtn.className = "py-3 rounded-xl border-2 border-pink-600 bg-pink-50 text-pink-900 font-extrabold text-sm transition";
-        boyBtn.className = "py-3 rounded-xl border-2 border-slate-200 bg-white text-slate-600 font-extrabold text-sm transition";
-      }
-    }
   </script>
 </body>
 </html>
