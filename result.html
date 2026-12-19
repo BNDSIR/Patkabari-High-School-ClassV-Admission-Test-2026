@@ -6,144 +6,200 @@
   <title>Class V Admission Result — Patkabari High School (H.S.)</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Bengali:wght@400;600;700&display=swap');
-    body { font-family: 'Inter', 'Noto Sans Bengali', sans-serif; background-color: #f1f5f9; color: #0f172a; }
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Noto+Sans+Bengali:wght@400;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', 'Noto Sans Bengali', sans-serif;
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 45%, #065f46 100%);
+      color: #0f172a;
+    }
+
+    @keyframes fadeSlideUp {
+      0% { opacity: 0; transform: translateY(20px) scale(0.98); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-6px); }
+    }
+    @keyframes overlayPop {
+      0% { opacity: 0; transform: scale(0.94); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+    .animate-welcome {
+      animation: fadeSlideUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+    .animate-overlay {
+      animation: overlayPop 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
 
     @media print {
+      @page { size: A4 portrait; margin: 10mm; }
       body * { visibility: hidden; }
-      #scorecardArea, #scorecardArea * { visibility: visible; }
-      #scorecardArea {
-        position: absolute; left: 0; top: 0; width: 100%;
-        box-shadow: none !important; border: 2px solid #0f172a !important;
+      #resultOverlayCard, #resultOverlayCard * { visibility: visible; }
+      #resultOverlayCard {
+        position: fixed !important;
+        inset: 0 !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-shadow: none !important;
+        border: 2px solid #0f172a !important;
+        margin: 0 !important;
       }
       .no-print { display: none !important; }
     }
   </style>
 </head>
-<body class="min-h-screen flex flex-col">
+<body class="min-h-screen flex flex-col justify-between">
 
   <!-- PASTE YOUR DEPLOYED APPS SCRIPT WEB APP URL BELOW -->
   <script>
     const API_URL = "https://script.google.com/macros/s/AKfycbxLvEqMIBmaLnGDod9ysqya4Ig2jChhMbTEPI-p1uYo-wrUC3debTybUsWatLBJenkVfA/exec";
   </script>
 
-  <header class="bg-slate-900 text-white shadow-md">
-    <div class="max-w-3xl mx-auto px-4 py-4 flex items-center gap-3.5">
-      <img id="schoolLogo" src="" alt="School Logo" class="w-12 h-12 rounded-full object-cover bg-white p-0.5 hidden shrink-0" />
-      <div>
-        <h1 id="schoolName" class="text-lg sm:text-xl font-extrabold tracking-tight">PATKABARI HIGH SCHOOL (H.S.)</h1>
-        <p class="text-xs sm:text-sm text-emerald-300 font-medium">Class V Admission Test — Official Result Portal</p>
-      </div>
-    </div>
-  </header>
+  <!-- MAIN CENTERED WELCOME & FORM SEARCH SCREEN -->
+  <main class="flex-1 flex items-center justify-center p-4 sm:p-6">
+    <div class="w-full max-w-xl animate-welcome">
 
-  <main class="flex-1 max-w-3xl w-full mx-auto px-4 py-6 sm:py-10 space-y-6">
+      <!-- Animated Welcome Card -->
+      <div class="bg-white/95 backdrop-blur-md rounded-3xl shadow-2xl border border-white/40 p-6 sm:p-9 text-center space-y-6">
 
-    <div id="unpublishedBox" class="bg-white border border-amber-200 rounded-2xl p-8 text-center shadow-sm hidden">
-      <div class="w-14 h-14 bg-amber-100 text-amber-700 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl font-bold">⏳</div>
-      <h2 class="text-xl font-extrabold text-slate-800">Result Not Published Yet</h2>
-      <p class="text-sm text-slate-500 mt-1.5 max-w-md mx-auto">
-        The Class V Admission Test result has not been opened for public viewing yet. Please check back later.
-      </p>
-      <button onclick="initPortal()" class="mt-5 px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl">
-        Check Again
-      </button>
-    </div>
-
-    <div id="searchCard" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-4 hidden">
-      <div>
-        <span class="inline-block px-2.5 py-0.5 bg-emerald-100 text-emerald-800 rounded-full text-[11px] font-extrabold uppercase tracking-wider">Result Published</span>
-        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 mt-1">Check Admission Result, Roll & Section</h2>
-        <p class="text-xs sm:text-sm text-slate-500 mt-0.5">Enter your Application Form Number to view your Class V New Roll and Allotted Section.</p>
-      </div>
-
-      <form onsubmit="handleSearch(event)" class="flex flex-col sm:flex-row gap-2.5">
-        <input
-          type="text"
-          id="formNoInput"
-          required
-          placeholder="Enter Form No. (e.g., 2026-001)"
-          class="flex-1 px-4 py-3 border border-slate-300 rounded-xl text-sm sm:text-base font-semibold uppercase focus:outline-none focus:ring-2 focus:ring-emerald-600"
-        />
-        <button
-          type="submit"
-          id="btnSearch"
-          class="px-6 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold rounded-xl text-sm sm:text-base shadow-sm transition shrink-0">
-          Search Result
-        </button>
-      </form>
-
-      <div id="searchError" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-semibold"></div>
-    </div>
-
-    <div id="scorecardArea" class="bg-white rounded-2xl shadow-md border-2 border-slate-800 overflow-hidden hidden">
-      <div class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between gap-3">
-        <div class="flex items-center gap-3">
-          <img id="cardLogo" src="" alt="Logo" class="w-10 h-10 rounded-full bg-white p-0.5 object-cover hidden" />
-          <div>
-            <div id="cardSchoolName" class="text-sm sm:text-base font-extrabold uppercase">PATKABARI HIGH SCHOOL (H.S.)</div>
-            <div class="text-[11px] text-slate-300">Class V Admission Test — Provisional Result Card</div>
+        <!-- School Logo & Animated Heading -->
+        <div class="space-y-3">
+          <div class="animate-float flex justify-center">
+            <img id="schoolLogo" src="" alt="School Logo" class="w-20 h-20 rounded-full object-cover bg-white p-1 shadow-lg border-2 border-emerald-500 hidden" />
+            <div id="schoolLogoFallback" class="w-20 h-20 rounded-full bg-emerald-100 text-emerald-800 flex items-center justify-center text-3xl font-black shadow-lg border-2 border-emerald-500">🎓</div>
           </div>
-        </div>
-        <span id="cardStatusBadge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-500 text-slate-950">SELECTED</span>
-      </div>
 
-      <div class="p-5 sm:p-6 space-y-5">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
           <div>
-            <div class="text-[11px] uppercase font-bold text-slate-400">Application Form No.</div>
-            <div id="resFormNo" class="text-base font-mono font-extrabold text-slate-900 mt-0.5">—</div>
-          </div>
-          <div>
-            <div class="text-[11px] uppercase font-bold text-slate-400">Gender & Booklet Set</div>
-            <div id="resGenderBooklet" class="text-base font-extrabold text-indigo-700 mt-0.5">—</div>
-          </div>
-          <div>
-            <div class="text-[11px] uppercase font-bold text-slate-400">Candidate's Name</div>
-            <div id="resStudentName" class="text-base font-extrabold text-slate-900 mt-0.5">—</div>
-          </div>
-          <div>
-            <div class="text-[11px] uppercase font-bold text-slate-400">Father's Name</div>
-            <div id="resFatherName" class="text-base font-semibold text-slate-700 mt-0.5">—</div>
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 text-xs font-extrabold uppercase tracking-wider">
+              <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              Welcome to Result Portal
+            </span>
+            <h1 id="schoolName" class="text-xl sm:text-2xl font-black text-slate-900 mt-2.5 tracking-tight">PATKABARI HIGH SCHOOL (H.S.)</h1>
+            <p class="text-sm sm:text-base font-bold text-emerald-700 mt-1">পঞ্চম শ্রেণির ভর্তি পরীক্ষার ফলাফল — ২০২৬</p>
+            <p class="text-xs sm:text-sm text-slate-500 mt-1">Enter your Application Form Number below to view your Result, New Roll & Section.</p>
           </div>
         </div>
 
-        <!-- 3 Highlight Boxes: Marks | Class V New Roll | Allotted Section -->
-        <div class="grid grid-cols-3 gap-2.5 sm:gap-4">
-          <div class="p-3.5 sm:p-4 rounded-xl bg-indigo-50 border border-indigo-200 text-center">
-            <div class="text-[10px] sm:text-[11px] uppercase font-bold text-indigo-600">Obtained Marks</div>
-            <div id="resMarks" class="text-xl sm:text-3xl font-black text-indigo-900 mt-1">—</div>
+        <!-- Unpublished State -->
+        <div id="unpublishedBox" class="hidden p-5 rounded-2xl bg-amber-50 border border-amber-200 text-amber-900 space-y-2">
+          <div class="text-3xl">⏳</div>
+          <h2 class="text-base font-extrabold">Result Not Published Yet</h2>
+          <p class="text-xs text-amber-700">The Class V Admission Test result has not been published yet. Please check back later.</p>
+          <button onclick="initPortal()" class="mt-2 px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl">Check Again</button>
+        </div>
+
+        <!-- Form Number Input & Search -->
+        <form id="searchForm" onsubmit="handleSearch(event)" class="space-y-3 hidden">
+          <div>
+            <input
+              type="text"
+              id="formNoInput"
+              required
+              placeholder="Enter Form No. (e.g., 2026-001)"
+              class="w-full px-4 py-4 text-center border-2 border-slate-300 rounded-2xl text-base sm:text-lg font-mono font-extrabold uppercase tracking-wider focus:outline-none focus:ring-4 focus:ring-emerald-500/25 focus:border-emerald-600 transition"
+            />
           </div>
-          <div class="p-3.5 sm:p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
-            <div class="text-[10px] sm:text-[11px] uppercase font-bold text-emerald-700">Class V Roll</div>
-            <div id="resNewRoll" class="text-xl sm:text-3xl font-black text-emerald-900 mt-1">—</div>
+          <button
+            type="submit"
+            id="btnSearch"
+            class="w-full py-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white font-extrabold rounded-2xl text-base shadow-lg shadow-emerald-600/30 transition">
+            🔍 View Result
+          </button>
+        </form>
+
+        <div id="searchError" class="hidden p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-xs sm:text-sm font-bold"></div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="text-center text-xs text-slate-300/80 py-4 no-print">
+    &copy; 2026 Patkabari High School (H.S.) — Admission Cell
+  </footer>
+
+  <!-- ==================== LARGE RESULT OVERLAY WINDOW ==================== -->
+  <div id="resultOverlay" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden items-center justify-center p-3 sm:p-6 overflow-y-auto">
+    <div id="resultOverlayCard" class="bg-white w-full max-w-3xl rounded-3xl shadow-2xl border-2 border-slate-800 overflow-hidden animate-overlay my-auto">
+
+      <!-- Overlay Header -->
+      <div class="bg-slate-900 text-white px-5 sm:px-7 py-5 flex items-center justify-between gap-3">
+        <div class="flex items-center gap-3.5 min-w-0">
+          <img id="cardLogo" src="" alt="Logo" class="w-12 h-12 rounded-full bg-white p-0.5 object-cover hidden shrink-0" />
+          <div class="truncate">
+            <div id="cardSchoolName" class="text-base sm:text-xl font-black uppercase truncate">PATKABARI HIGH SCHOOL (H.S.)</div>
+            <div class="text-xs sm:text-sm text-emerald-300 font-medium">Class V Admission Test — Official Result Card (2026)</div>
           </div>
-          <div class="p-3.5 sm:p-4 rounded-xl bg-amber-50 border border-amber-200 text-center">
-            <div class="text-[10px] sm:text-[11px] uppercase font-bold text-amber-700">Allotted Section</div>
-            <div id="resSection" class="text-xl sm:text-3xl font-black text-amber-900 mt-1">—</div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span id="cardStatusBadge" class="hidden sm:inline-block px-3.5 py-1.5 rounded-full text-xs font-black bg-emerald-400 text-slate-950">SELECTED</span>
+          <button onclick="closeOverlay()" class="no-print w-10 h-10 rounded-full bg-slate-800 hover:bg-slate-700 text-white flex items-center justify-center text-lg font-bold" title="Close">✕</button>
+        </div>
+      </div>
+
+      <!-- Overlay Body -->
+      <div class="p-5 sm:p-8 space-y-6">
+        <div class="sm:hidden text-center">
+          <span id="cardStatusBadgeMobile" class="inline-block px-4 py-1.5 rounded-full text-xs font-black bg-emerald-400 text-slate-950">SELECTED</span>
+        </div>
+
+        <!-- Candidate Info Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-slate-50 p-5 rounded-2xl border border-slate-200">
+          <div>
+            <div class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Application Form No.</div>
+            <div id="resFormNo" class="text-lg sm:text-xl font-mono font-black text-slate-900 mt-0.5">—</div>
+          </div>
+          <div>
+            <div class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Gender & Booklet Set</div>
+            <div id="resGenderBooklet" class="text-lg sm:text-xl font-extrabold text-indigo-700 mt-0.5">—</div>
+          </div>
+          <div>
+            <div class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Candidate's Name</div>
+            <div id="resStudentName" class="text-lg sm:text-xl font-black text-slate-900 mt-0.5">—</div>
+          </div>
+          <div>
+            <div class="text-[11px] uppercase font-bold text-slate-400 tracking-wider">Father's Name</div>
+            <div id="resFatherName" class="text-base sm:text-lg font-semibold text-slate-700 mt-0.5">—</div>
           </div>
         </div>
 
-        <p class="text-[11px] text-slate-500 text-center">
-          Gender-Wise Merit Allotment: Boys (Odd Roll → Sec A, Even Roll → Sec C) | Girls (Odd Roll → Sec B, Even Roll → Sec D).
+        <!-- Highlighted Result Boxes -->
+        <div class="grid grid-cols-3 gap-3 sm:gap-5">
+          <div class="p-4 sm:p-6 rounded-2xl bg-indigo-50 border-2 border-indigo-200 text-center">
+            <div class="text-[10px] sm:text-xs uppercase font-bold text-indigo-600">Obtained Marks</div>
+            <div id="resMarks" class="text-2xl sm:text-4xl font-black text-indigo-900 mt-1.5">—</div>
+          </div>
+          <div class="p-4 sm:p-6 rounded-2xl bg-emerald-50 border-2 border-emerald-200 text-center">
+            <div class="text-[10px] sm:text-xs uppercase font-bold text-emerald-700">Class V Roll</div>
+            <div id="resNewRoll" class="text-2xl sm:text-4xl font-black text-emerald-900 mt-1.5">—</div>
+          </div>
+          <div class="p-4 sm:p-6 rounded-2xl bg-amber-50 border-2 border-amber-200 text-center">
+            <div class="text-[10px] sm:text-xs uppercase font-bold text-amber-700">Allotted Section</div>
+            <div id="resSection" class="text-2xl sm:text-4xl font-black text-amber-900 mt-1.5">—</div>
+          </div>
+        </div>
+
+        <p class="text-xs text-slate-500 text-center">
+          Boys: Odd Roll → Sec A, Even Roll → Sec C &nbsp;|&nbsp; Girls: Odd Roll → Sec B, Even Roll → Sec D
         </p>
 
-        <div class="flex justify-center gap-3 pt-2 no-print">
-          <button onclick="window.print()" class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold rounded-xl shadow-xs">
-            🖨️ Print / Save Result Card
+        <!-- Action Buttons -->
+        <div class="flex flex-wrap justify-center gap-3 pt-2 no-print">
+          <button onclick="window.print()" class="px-6 py-3 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-xl shadow-md">
+            🖨️ Print / Save Result
           </button>
-          <button onclick="resetSearch()" class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold rounded-xl">
+          <button onclick="closeOverlay()" class="px-6 py-3 bg-slate-100 hover:bg-slate-200 text-slate-800 text-sm font-bold rounded-xl">
             Search Another Form
           </button>
         </div>
       </div>
+
     </div>
-
-  </main>
-
-  <footer class="text-center text-xs text-slate-400 py-4 no-print">
-    &copy; 2026 Patkabari High School (H.S.) — Admission Cell
-  </footer>
+  </div>
 
   <script>
     async function callApi(payload) {
@@ -167,10 +223,12 @@
       }
       if (logo && logo.startsWith("http")) {
         const navImg = document.getElementById("schoolLogo");
+        const fallback = document.getElementById("schoolLogoFallback");
         const cardImg = document.getElementById("cardLogo");
         navImg.src = logo;
         cardImg.src = logo;
         navImg.classList.remove("hidden");
+        fallback.classList.add("hidden");
         cardImg.classList.remove("hidden");
       }
     }
@@ -182,14 +240,15 @@
 
         if (!data.resultPublished) {
           document.getElementById("unpublishedBox").classList.remove("hidden");
-          document.getElementById("searchCard").classList.add("hidden");
+          document.getElementById("searchForm").classList.add("hidden");
         } else {
           document.getElementById("unpublishedBox").classList.add("hidden");
-          document.getElementById("searchCard").classList.remove("hidden");
+          document.getElementById("searchForm").classList.remove("hidden");
+          setTimeout(() => document.getElementById("formNoInput").focus(), 150);
         }
       } catch (err) {
         const errBox = document.getElementById("searchError");
-        document.getElementById("searchCard").classList.remove("hidden");
+        document.getElementById("searchForm").classList.remove("hidden");
         errBox.textContent = err.message;
         errBox.classList.remove("hidden");
       }
@@ -200,10 +259,8 @@
       const formNo = document.getElementById("formNoInput").value.trim();
       const btn = document.getElementById("btnSearch");
       const errBox = document.getElementById("searchError");
-      const card = document.getElementById("scorecardArea");
 
       errBox.classList.add("hidden");
-      card.classList.add("hidden");
       btn.disabled = true;
       btn.textContent = "Searching...";
 
@@ -213,7 +270,7 @@
 
         if (!res.resultPublished) {
           document.getElementById("unpublishedBox").classList.remove("hidden");
-          document.getElementById("searchCard").classList.add("hidden");
+          document.getElementById("searchForm").classList.add("hidden");
           return;
         }
 
@@ -229,35 +286,48 @@
         document.getElementById("resStudentName").textContent = s.studentName;
         document.getElementById("resFatherName").textContent = s.fatherName || "—";
 
-        const badge = document.getElementById("cardStatusBadge");
+        const badgeDesktop = document.getElementById("cardStatusBadge");
+        const badgeMobile = document.getElementById("cardStatusBadgeMobile");
+
         if (s.status === "Absent" || s.newRoll === "") {
-          badge.textContent = s.status === "Absent" ? "ABSENT" : "NOT RANKED";
-          badge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-rose-500 text-white";
-          document.getElementById("resMarks").textContent = s.status === "Absent" ? "ABSENT" : "—";
+          const text = s.status === "Absent" ? "ABSENT" : "NOT RANKED";
+          const cls = "px-3.5 py-1.5 rounded-full text-xs font-black bg-rose-500 text-white";
+          badgeDesktop.textContent = text;
+          badgeDesktop.className = "hidden sm:inline-block " + cls;
+          badgeMobile.textContent = text;
+          badgeMobile.className = "inline-block " + cls;
+          document.getElementById("resMarks").textContent = s.status === "Absent" ? "ABS" : "—";
           document.getElementById("resNewRoll").textContent = "—";
           document.getElementById("resSection").textContent = "—";
         } else {
-          badge.textContent = "SELECTED / RANKED";
-          badge.className = "px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-400 text-slate-950";
+          const text = "SELECTED / RANKED";
+          const cls = "px-3.5 py-1.5 rounded-full text-xs font-black bg-emerald-400 text-slate-950";
+          badgeDesktop.textContent = text;
+          badgeDesktop.className = "hidden sm:inline-block " + cls;
+          badgeMobile.textContent = text;
+          badgeMobile.className = "inline-block " + cls;
           document.getElementById("resMarks").textContent = s.marks;
           document.getElementById("resNewRoll").textContent = `#${s.newRoll}`;
           document.getElementById("resSection").textContent = s.section ? `Sec ${s.section}` : "—";
         }
 
-        card.classList.remove("hidden");
+        const ov = document.getElementById("resultOverlay");
+        ov.classList.remove("hidden");
+        ov.classList.add("flex");
       } catch (err) {
         errBox.textContent = err.message;
         errBox.classList.remove("hidden");
       } finally {
         btn.disabled = false;
-        btn.textContent = "Search Result";
+        btn.textContent = "🔍 View Result";
       }
     }
 
-    function resetSearch() {
+    function closeOverlay() {
+      const ov = document.getElementById("resultOverlay");
+      ov.classList.add("hidden");
+      ov.classList.remove("flex");
       document.getElementById("formNoInput").value = "";
-      document.getElementById("scorecardArea").classList.add("hidden");
-      document.getElementById("searchError").classList.add("hidden");
       document.getElementById("formNoInput").focus();
     }
 
