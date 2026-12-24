@@ -93,6 +93,57 @@
     .btn-blink-marks {
       animation: blinkPulse 1.4s ease-in-out infinite;
     }
+
+
+    /* 4. A4 Admission Receipts (3 per page: Candidate Copy | Wide Dotted Cut Line | Office Copy) */
+      .receipt-sheet-page {
+        page-break-after: always;
+        width: 100%;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+        gap: 9mm; /* Sufficient vertical gap between each receipt */
+        box-sizing: border-box;
+      }
+      .receipt-sheet-page:last-child { page-break-after: auto; }
+      .receipt-pair {
+        display: flex;
+        align-items: stretch;
+        height: 87mm; /* Fits 3 receipts + 2x9mm gaps cleanly inside A4 height (297mm - 16mm margin = 281mm) */
+        width: 100%;
+        box-sizing: border-box;
+        page-break-inside: avoid;
+      }
+      .receipt-box {
+        border: 1.4px solid #0f172a;
+        border-radius: 5px;
+        padding: 3.5mm 4mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-sizing: border-box;
+        background: #fff;
+        color: #000;
+        overflow: hidden;
+      }
+      .receipt-candidate {
+        flex: 1.38;
+      }
+      .receipt-office {
+        flex: 1;
+      }
+      .receipt-cut-zone {
+        width: 14mm; /* Wide blank margin around dotted cut line */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-sizing: border-box;
+      }
+      .receipt-cut-line {
+        height: 100%;
+        border-left: 1.5px dashed #475569;
+      }
   </style>
 </head>
 <body class="min-h-screen flex flex-col">
@@ -118,6 +169,7 @@
         <button onclick="switchTab('admin')" id="btnTabAdmin" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Admin</button>
         <button onclick="switchTab('rooms')" id="btnTabRooms" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Rooms</button>
         <button onclick="switchTab('export')" id="btnTabExport" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Export</button>
+      <button onclick="switchTab('receipts')" id="btnTabReceipts" class="px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 hover:bg-slate-700 text-slate-200">Receipts</button>
       </div>
     </div>
   </header>
@@ -424,7 +476,108 @@
         </div>
       </div>
     </section>
+<!-- ==================== ADMISSION RECEIPT GENERATOR TAB (3 PER A4: CANDIDATE | OFFICE) ==================== -->
+    <section id="viewReceipts" class="hidden space-y-5">
+      <div id="receiptsAuthNotice" class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center space-y-3">
+        <div class="w-12 h-12 bg-slate-100 text-slate-700 rounded-full flex items-center justify-center mx-auto text-xl font-bold">🔒</div>
+        <h2 class="text-base font-extrabold text-slate-800">Admin Login Required</h2>
+        <p class="text-xs text-slate-500">Please unlock Admin Control Panel first to customize and print Class V Admission Receipts.</p>
+        <button onclick="switchTab('admin')" class="px-5 py-2.5 bg-slate-900 text-white text-xs font-bold rounded-xl">Go to Admin Login</button>
+      </div>
 
+      <div id="receiptsWorkspace" class="hidden space-y-4">
+        <!-- Modifiable Particulars Form -->
+        <div class="bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs space-y-4">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+              <h2 class="text-base sm:text-lg font-extrabold text-slate-900">Admission Receipt Generator (3 per A4 Page)</h2>
+              <p class="text-xs text-slate-500">Candidate Copy (left) + Office Copy (right) with wide dotted cutting space & vertical gaps. Boys & Girls print separately.</p>
+            </div>
+            <div id="rcptReadyBadge" class="px-3 py-1 bg-emerald-100 text-emerald-900 rounded-full text-xs font-extrabold shrink-0">0 Ready</div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Receipt Subtitle</label>
+              <input type="text" id="rcptTitle" value="CLASS V ADMISSION RECEIPT" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Session</label>
+              <input type="text" id="rcptSession" value="2026" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Receipt No. Prefix</label>
+              <input type="text" id="rcptPrefix" value="PHS/V/26/" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-mono font-bold" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Date on Receipt</label>
+              <input type="text" id="rcptDate" placeholder="Auto (today)" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+            </div>
+          </div>
+
+          <!-- Modifiable Particulars / Fees Lines -->
+          <div>
+            <label class="block text-[11px] font-bold text-slate-700 mb-1">
+              Receipt Particulars (one per line: <code class="bg-slate-100 px-1 rounded">Item Name | Amount</code> — leave amount blank if just a note/checklist)
+            </label>
+            <textarea id="rcptParticulars" rows="4" class="w-full p-3 border border-slate-300 rounded-xl text-xs font-mono">Admission / Development Fee | 240
+Student Identity Card & Diary | —
+Text Books Received | —</textarea>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Left Signature Label</label>
+              <input type="text" id="rcptLeftSign" value="Receiving Teacher" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Right Signature Label</label>
+              <input type="text" id="rcptRightSign" value="Teacher-in-Charge / H.M." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-700 mb-1">Filter by Section (Optional)</label>
+              <select id="rcptSectionFilter" onchange="renderReceiptsTab()" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs font-bold">
+                <option value="ALL">All Sections</option>
+                <option value="A">Section A (Boys 1–80)</option>
+                <option value="B">Section B (Girls 1–80)</option>
+                <option value="C">Section C (Boys 81+)</option>
+                <option value="D">Section D (Girls 81+)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Separate Boys & Girls Print Buttons -->
+          <div class="flex flex-wrap gap-2 pt-2 border-t border-slate-100">
+            <button onclick="printAdmissionReceipts('Boy')" class="px-5 py-2.5 bg-sky-700 hover:bg-sky-800 text-white font-extrabold rounded-xl text-xs sm:text-sm shadow-xs">
+              🖨️ Print Boys Receipts (3 / A4)
+            </button>
+            <button onclick="printAdmissionReceipts('Girl')" class="px-5 py-2.5 bg-pink-700 hover:bg-pink-800 text-white font-extrabold rounded-xl text-xs sm:text-sm shadow-xs">
+              🖨️ Print Girls Receipts (3 / A4)
+            </button>
+            <input type="text" id="rcptSearch" oninput="renderReceiptsTab()" placeholder="Filter preview by Form No. or Name..." class="flex-1 min-w-[180px] px-3 py-2 border border-slate-300 rounded-xl text-xs" />
+          </div>
+        </div>
+
+        <!-- Preview Table -->
+        <div class="bg-white rounded-xl border border-slate-200 shadow-xs overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse text-xs">
+              <thead>
+                <tr class="bg-slate-800 text-white text-[11px] uppercase">
+                  <th class="py-2.5 px-3">Form No.</th>
+                  <th class="py-2.5 px-3">Student's Name</th>
+                  <th class="py-2.5 px-3 text-center">Gender</th>
+                  <th class="py-2.5 px-3 text-center">New Roll</th>
+                  <th class="py-2.5 px-3 text-center">Section</th>
+                  <th class="py-2.5 px-3 text-center">Single Print</th>
+                </tr>
+              </thead>
+              <tbody id="rcptPreviewBody" class="divide-y divide-slate-200"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
     <!-- ==================== 5. EXPORT RESULTS TAB (SEPARATE BOYS & GIRLS BY FORM NO. ASCENDING) ==================== -->
     <section id="viewExport" class="hidden space-y-5">
       <div id="exportAuthNotice" class="max-w-md mx-auto bg-white p-6 rounded-2xl shadow-sm border border-slate-200 text-center space-y-3">
@@ -779,7 +932,7 @@
     }
 
     function switchTab(tab) {
-      ["public", "examiner", "admin", "rooms", "export"].forEach(t => {
+      ["public", "examiner", "admin", "rooms", "receipts", "export"].forEach(t => {
         document.getElementById(`view${t.charAt(0).toUpperCase() + t.slice(1)}`).classList.add("hidden");
         const btn = document.getElementById(`btnTab${t.charAt(0).toUpperCase() + t.slice(1)}`);
         btn.className = t === tab
@@ -789,6 +942,7 @@
       document.getElementById(`view${tab.charAt(0).toUpperCase() + tab.slice(1)}`).classList.remove("hidden");
       if (tab === "public") loadPublicData();
       if (tab === "rooms") renderRoomsTab();
+      if (tab === "receipts") renderReceiptsTab();
       if (tab === "export") renderExportTab();
     }
 
@@ -2147,6 +2301,259 @@
     window.addEventListener("DOMContentLoaded", () => {
       loadPublicData();
     });
+
+/* ================= ADMISSION RECEIPT GENERATOR (3 PER A4, CANDIDATE | OFFICE) ================= */
+    function getRankedStudentsForReceipts(genderFilter = "ALL") {
+      const students = state.adminData?.students || [];
+      const secFilter = document.getElementById("rcptSectionFilter")?.value || "ALL";
+      return students
+        .filter(s => s.newRoll !== "" && s.section)
+        .filter(s => genderFilter === "ALL" || s.gender === genderFilter)
+        .filter(s => secFilter === "ALL" || String(s.section).toUpperCase() === secFilter)
+        .sort((a, b) => {
+          if (a.gender !== b.gender) return a.gender.localeCompare(b.gender);
+          return Number(a.newRoll) - Number(b.newRoll);
+        });
+    }
+
+    function renderReceiptsTab() {
+      const authNotice = document.getElementById("receiptsAuthNotice");
+      const workspace = document.getElementById("receiptsWorkspace");
+      if (!authNotice || !workspace) return;
+
+      if (!state.adminPin || !state.adminData) {
+        authNotice.classList.remove("hidden");
+        workspace.classList.add("hidden");
+        return;
+      }
+      authNotice.classList.add("hidden");
+      workspace.classList.remove("hidden");
+
+      const dateInput = document.getElementById("rcptDate");
+      if (!dateInput.value) {
+        dateInput.value = new Date().toLocaleDateString("en-IN", { day: "2-digit", month: "2-digit", year: "numeric" });
+      }
+
+      const q = (document.getElementById("rcptSearch").value || "").toLowerCase();
+      const allRanked = getRankedStudentsForReceipts("ALL");
+      const boysCnt = allRanked.filter(s => s.gender === "Boy").length;
+      const girlsCnt = allRanked.filter(s => s.gender === "Girl").length;
+      document.getElementById("rcptReadyBadge").textContent = `Boys: ${boysCnt} | Girls: ${girlsCnt}`;
+
+      const filtered = allRanked.filter(s =>
+        s.formNo.toLowerCase().includes(q) || s.studentName.toLowerCase().includes(q)
+      );
+
+      document.getElementById("rcptPreviewBody").innerHTML = filtered.length
+        ? filtered.map(s => `
+            <tr class="hover:bg-slate-50">
+              <td class="py-2 px-3 font-mono font-bold">${escapeHtml(s.formNo)}</td>
+              <td class="py-2 px-3 font-semibold text-slate-900">${escapeHtml(s.studentName)}</td>
+              <td class="py-2 px-3 text-center">
+                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${s.gender === 'Girl' ? 'bg-pink-100 text-pink-800' : 'bg-sky-100 text-sky-800'}">${escapeHtml(s.gender)}</span>
+              </td>
+              <td class="py-2 px-3 text-center font-extrabold text-emerald-700">#${s.newRoll}</td>
+              <td class="py-2 px-3 text-center font-extrabold text-indigo-800">Sec ${escapeHtml(s.section)}</td>
+              <td class="py-2 px-3 text-center">
+                <button onclick="printSingleReceipt('${escapeHtml(s.formNo)}', '${escapeHtml(s.gender)}')" class="px-2.5 py-1 bg-slate-900 hover:bg-slate-800 text-white rounded text-[10px] font-bold">Print 1</button>
+              </td>
+            </tr>
+          `).join("")
+        : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No ranked students found. Run 'Generate Gender Rank & Sections' in Admin first.</td></tr>`;
+    }
+
+    function parseReceiptParticulars() {
+      const raw = document.getElementById("rcptParticulars").value || "";
+      const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+      let total = 0;
+      const items = lines.map(line => {
+        const parts = line.split("|");
+        const label = (parts[0] || "").trim();
+        const amtRaw = (parts[1] || "").trim();
+        const num = Number(amtRaw);
+        if (amtRaw !== "" && !isNaN(num)) total += num;
+        return { label, amt: amtRaw };
+      });
+      return { items, total };
+    }
+
+    function buildReceiptPairHtml(s, rcptNo, cfg) {
+      const { items, total } = parseReceiptParticulars();
+      const totalDisplay = total > 0 ? `₹${total}` : "—";
+
+      const rowsCandidate = items.map(it => `
+        <tr>
+          <td style="border:0.8px solid #475569;padding:2px 4px;font-size:8.5px;">${escapeHtml(it.label)}</td>
+          <td style="border:0.8px solid #475569;padding:2px 4px;font-size:8.5px;text-align:right;font-weight:700;width:44px;">${escapeHtml(it.amt || "—")}</td>
+        </tr>
+      `).join("");
+
+      const rowsOffice = items.map(it => `
+        <tr>
+          <td style="border:0.8px solid #475569;padding:2px 3px;font-size:7.5px;">${escapeHtml(it.label)}</td>
+          <td style="border:0.8px solid #475569;padding:2px 3px;font-size:7.5px;text-align:right;font-weight:700;width:36px;">${escapeHtml(it.amt || "—")}</td>
+        </tr>
+      `).join("");
+
+      return `
+        <div class="receipt-pair">
+          <!-- CANDIDATE COPY (LEFT) -->
+          <div class="receipt-box receipt-candidate">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1.2px solid #0f172a;padding-bottom:2.5px;gap:4px;">
+                <div style="display:flex;align-items:center;gap:4px;min-width:0;">
+                  ${state.schoolLogo ? `<img src="${escapeHtml(state.schoolLogo)}" style="width:20px;height:20px;object-fit:contain;flex-shrink:0;" />` : ""}
+                  <div style="font-size:9.5px;font-weight:900;text-transform:uppercase;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(state.schoolName)}</div>
+                </div>
+                <span style="font-size:7px;font-weight:800;background:#0f172a;color:#fff;padding:1px 4px;border-radius:2px;flex-shrink:0;-webkit-print-color-adjust:exact;print-color-adjust:exact;">CANDIDATE COPY</span>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;font-size:7.8px;font-weight:700;color:#1e293b;margin-top:2px;">
+                <span>${escapeHtml(cfg.title)} (${escapeHtml(cfg.session)})</span>
+                <span style="font-family:monospace;">No: ${escapeHtml(rcptNo)} | Date: ${escapeHtml(cfg.date)}</span>
+              </div>
+
+              <div style="display:grid;grid-template-columns:1fr auto;gap:4px;margin-top:3px;font-size:8.5px;line-height:1.35;background:#f8fafc;border:0.8px solid #cbd5e1;padding:2.5px 4px;border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+                <div>
+                  <div><b>Name:</b> ${escapeHtml(s.studentName)}</div>
+                  <div><b>Father:</b> ${escapeHtml(s.fatherName || "—")}</div>
+                  <div><b>Form:</b> <span style="font-family:monospace;font-weight:700;">${escapeHtml(s.formNo)}</span> &nbsp;|&nbsp; <b>Gender:</b> ${escapeHtml(s.gender)}</div>
+                </div>
+                <div style="text-align:center;border-left:1px solid #94a3b8;padding-left:6px;display:flex;flex-direction:column;justify-content:center;">
+                  <div style="font-size:7px;font-weight:800;color:#475569;">CLASS V</div>
+                  <div style="font-size:11px;font-weight:900;color:#000;">Roll: ${s.newRoll}</div>
+                  <div style="font-size:9.5px;font-weight:900;color:#1e293b;">Sec: ${escapeHtml(s.section)}</div>
+                </div>
+              </div>
+
+              <table style="width:100%;border-collapse:collapse;margin-top:3px;">
+                <thead>
+                  <tr style="background:#e2e8f0;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+                    <th style="border:0.8px solid #475569;padding:1.5px 4px;font-size:7.5px;text-align:left;">Particulars</th>
+                    <th style="border:0.8px solid #475569;padding:1.5px 4px;font-size:7.5px;text-align:right;width:44px;">Amt (₹)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  ${rowsCandidate}
+                  <tr>
+                    <td style="border:0.8px solid #475569;padding:2px 4px;font-size:8.5px;font-weight:900;text-align:right;">Total</td>
+                    <td style="border:0.8px solid #475569;padding:2px 4px;font-size:8.5px;font-weight:900;text-align:right;">${totalDisplay}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;font-size:7.2px;font-weight:700;color:#1e293b;margin-top:4px;padding-top:1px;">
+              <div style="border-top:0.8px solid #334155;padding-top:1.5px;width:44%;text-align:center;">${escapeHtml(cfg.leftSign)}</div>
+              <div style="border-top:0.8px solid #334155;padding-top:1.5px;width:48%;text-align:center;">${escapeHtml(cfg.rightSign)}</div>
+            </div>
+          </div>
+
+          <!-- WIDE BLANK CUTTING ZONE WITH CENTERED DOTTED LINE -->
+          <div class="receipt-cut-zone">
+            <div class="receipt-cut-line"></div>
+          </div>
+
+          <!-- OFFICE COPY (RIGHT) -->
+          <div class="receipt-box receipt-office">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1.2px solid #0f172a;padding-bottom:2.5px;gap:3px;">
+                <div style="font-size:8.5px;font-weight:900;text-transform:uppercase;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(state.schoolName)}</div>
+                <span style="font-size:6.5px;font-weight:800;border:1px solid #0f172a;padding:0.5px 3px;border-radius:2px;flex-shrink:0;">OFFICE COPY</span>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;font-size:7px;font-weight:700;color:#1e293b;margin-top:2px;">
+                <span style="font-family:monospace;">No: ${escapeHtml(rcptNo)}</span>
+                <span>Date: ${escapeHtml(cfg.date)}</span>
+              </div>
+
+              <div style="margin-top:3px;font-size:8px;line-height:1.35;background:#f8fafc;border:0.8px solid #cbd5e1;padding:2.5px 3.5px;border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+                <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>Name:</b> ${escapeHtml(s.studentName)}</div>
+                <div style="display:flex;justify-content:space-between;">
+                  <span><b>Form:</b> ${escapeHtml(s.formNo)}</span>
+                  <span><b>${escapeHtml(s.gender)}</b></span>
+                </div>
+                <div style="font-weight:900;color:#000;font-size:9px;margin-top:1px;">
+                  Roll: ${s.newRoll} &nbsp;|&nbsp; Sec: ${escapeHtml(s.section)}
+                </div>
+              </div>
+
+              <table style="width:100%;border-collapse:collapse;margin-top:3px;">
+                <tbody>
+                  ${rowsOffice}
+                  <tr>
+                    <td style="border:0.8px solid #475569;padding:1.5px 3px;font-size:7.5px;font-weight:900;text-align:right;">Total</td>
+                    <td style="border:0.8px solid #475569;padding:1.5px 3px;font-size:7.5px;font-weight:900;text-align:right;">${totalDisplay}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;font-size:6.8px;font-weight:700;color:#1e293b;margin-top:4px;padding-top:1px;">
+              <div style="border-top:0.8px solid #334155;padding-top:1.5px;width:46%;text-align:center;">${escapeHtml(cfg.leftSign)}</div>
+              <div style="border-top:0.8px solid #334155;padding-top:1.5px;width:48%;text-align:center;">${escapeHtml(cfg.rightSign)}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function getReceiptConfig() {
+      return {
+        title: document.getElementById("rcptTitle").value.trim() || "CLASS V ADMISSION RECEIPT",
+        session: document.getElementById("rcptSession").value.trim() || "2026",
+        prefix: document.getElementById("rcptPrefix").value.trim() || "PHS/V/26/",
+        date: document.getElementById("rcptDate").value.trim() || new Date().toLocaleDateString("en-IN"),
+        leftSign: document.getElementById("rcptLeftSign").value.trim() || "Receiving Teacher",
+        rightSign: document.getElementById("rcptRightSign").value.trim() || "Teacher-in-Charge / H.M."
+      };
+    }
+
+    function printAdmissionReceipts(gender) {
+      const list = getRankedStudentsForReceipts(gender);
+      if (list.length === 0) {
+        return showToast(`No ranked ${gender} students available for receipts.`, true);
+      }
+
+      const cfg = getReceiptConfig();
+      const genderCode = gender === "Boy" ? "B" : "G";
+      const pagesHtml = [];
+      const perPage = 3;
+
+      for (let i = 0; i < list.length; i += perPage) {
+        const chunk = list.slice(i, i + perPage);
+        const pairs = chunk.map((s, idx) => {
+          const seq = i + idx + 1;
+          const rcptNo = `${cfg.prefix}${genderCode}-${String(seq).padStart(3, "0")}`;
+          return buildReceiptPairHtml(s, rcptNo, cfg);
+        }).join("");
+        pagesHtml.push(`<div class="receipt-sheet-page">${pairs}</div>`);
+      }
+
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = pagesHtml.join("");
+      printArea.classList.remove("hidden");
+      setTimeout(() => {
+        window.print();
+        printArea.classList.add("hidden");
+      }, 300);
+    }
+
+    function printSingleReceipt(formNo, gender) {
+      const s = (state.adminData?.students || []).find(st => st.formNo === formNo && st.gender === gender);
+      if (!s) return;
+      const cfg = getReceiptConfig();
+      const genderCode = gender === "Boy" ? "B" : "G";
+      const rcptNo = `${cfg.prefix}${genderCode}-${s.formNo}`;
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = `<div class="receipt-sheet-page">${buildReceiptPairHtml(s, rcptNo, cfg)}</div>`;
+      printArea.classList.remove("hidden");
+      setTimeout(() => {
+        window.print();
+        printArea.classList.add("hidden");
+      }, 300);
+    }
+    
   </script>
 </body>
 </html>
