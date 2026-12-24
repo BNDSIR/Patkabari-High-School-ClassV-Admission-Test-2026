@@ -96,23 +96,56 @@
 
 
     /* 4. A4 Admission Receipts (3 per page: Candidate Copy | Wide Dotted Cut Line | Office Copy) */
+    
+      /* 4. A4 Admission Receipts (3 per page: Office Copy [LEFT] | Cut Line | Candidate Copy [RIGHT] + Stitching Margin) */
       .receipt-sheet-page {
         page-break-after: always;
         width: 100%;
         display: flex;
         flex-direction: column;
         justify-content: flex-start;
-        gap: 9mm; /* Sufficient vertical gap between each receipt */
+        gap: 9mm; /* Vertical gap between each receipt */
+        padding-right: 16mm; /* Wide right-side margin for stitching/binding */
         box-sizing: border-box;
       }
       .receipt-sheet-page:last-child { page-break-after: auto; }
       .receipt-pair {
         display: flex;
         align-items: stretch;
-        height: 87mm; /* Fits 3 receipts + 2x9mm gaps cleanly inside A4 height (297mm - 16mm margin = 281mm) */
+        height: 87mm;
         width: 100%;
         box-sizing: border-box;
         page-break-inside: avoid;
+      }
+      .receipt-box {
+        border: 1.4px solid #0f172a;
+        border-radius: 5px;
+        padding: 3.5mm 4mm;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        box-sizing: border-box;
+        background: #fff;
+        color: #000;
+        overflow: hidden;
+      }
+      .receipt-office {
+        flex: 1;
+      }
+      .receipt-candidate {
+        flex: 1.38;
+      }
+      .receipt-cut-zone {
+        width: 14mm; /* Wide blank margin around vertical dotted cut line */
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        box-sizing: border-box;
+      }
+      .receipt-cut-line {
+        height: 100%;
+        border-left: 1.5px dashed #475569;
       }
       .receipt-box {
         border: 1.4px solid #0f172a;
@@ -2303,18 +2336,7 @@ Text Books Received | —</textarea>
     });
 
 /* ================= ADMISSION RECEIPT GENERATOR (3 PER A4, CANDIDATE | OFFICE) ================= */
-    function getRankedStudentsForReceipts(genderFilter = "ALL") {
-      const students = state.adminData?.students || [];
-      const secFilter = document.getElementById("rcptSectionFilter")?.value || "ALL";
-      return students
-        .filter(s => s.newRoll !== "" && s.section)
-        .filter(s => genderFilter === "ALL" || s.gender === genderFilter)
-        .filter(s => secFilter === "ALL" || String(s.section).toUpperCase() === secFilter)
-        .sort((a, b) => {
-          if (a.gender !== b.gender) return a.gender.localeCompare(b.gender);
-          return Number(a.newRoll) - Number(b.newRoll);
-        });
-    }
+   
 
     function renderReceiptsTab() {
       const authNotice = document.getElementById("receiptsAuthNotice");
@@ -2377,6 +2399,49 @@ Text Books Received | —</textarea>
       return { items, total };
     }
 
+    
+    function getReceiptConfig() {
+      return {
+        title: document.getElementById("rcptTitle").value.trim() || "CLASS V ADMISSION RECEIPT",
+        session: document.getElementById("rcptSession").value.trim() || "2026",
+        prefix: document.getElementById("rcptPrefix").value.trim() || "PHS/V/26/",
+        date: document.getElementById("rcptDate").value.trim() || new Date().toLocaleDateString("en-IN"),
+        leftSign: document.getElementById("rcptLeftSign").value.trim() || "Receiving Teacher",
+        rightSign: document.getElementById("rcptRightSign").value.trim() || "Teacher-in-Charge / H.M."
+      };
+    }
+
+    
+    function printSingleReceipt(formNo, gender) {
+      const s = (state.adminData?.students || []).find(st => st.formNo === formNo && st.gender === gender);
+      if (!s) return;
+      const cfg = getReceiptConfig();
+      const genderCode = gender === "Boy" ? "B" : "G";
+      const rcptNo = `${cfg.prefix}${genderCode}-${s.formNo}`;
+      const printArea = document.getElementById("printArea");
+      printArea.innerHTML = `<div class="receipt-sheet-page">${buildReceiptPairHtml(s, rcptNo, cfg)}</div>`;
+      printArea.classList.remove("hidden");
+      setTimeout(() => {
+        window.print();
+        printArea.classList.add("hidden");
+      }, 300);
+    }
+
+    /* 1. Sort strictly by Gender -> Form No. Ascending */
+    function getRankedStudentsForReceipts(genderFilter = "ALL") {
+      const students = state.adminData?.students || [];
+      const secFilter = document.getElementById("rcptSectionFilter")?.value || "ALL";
+      return students
+        .filter(s => s.newRoll !== "" && s.section)
+        .filter(s => genderFilter === "ALL" || s.gender === genderFilter)
+        .filter(s => secFilter === "ALL" || String(s.section).toUpperCase() === secFilter)
+        .sort((a, b) => {
+          if (a.gender !== b.gender) return a.gender.localeCompare(b.gender);
+          return a.formNo.localeCompare(b.formNo, "en", { numeric: true, sensitivity: "base" });
+        });
+    }
+
+    /* 2. Build Pair: OFFICE COPY (LEFT) | Cut Zone | CANDIDATE COPY (RIGHT) */
     function buildReceiptPairHtml(s, rcptNo, cfg) {
       const { items, total } = parseReceiptParticulars();
       const totalDisplay = total > 0 ? `₹${total}` : "—";
@@ -2397,7 +2462,53 @@ Text Books Received | —</textarea>
 
       return `
         <div class="receipt-pair">
-          <!-- CANDIDATE COPY (LEFT) -->
+          <!-- OFFICE COPY (LEFT) -->
+          <div class="receipt-box receipt-office">
+            <div>
+              <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1.2px solid #0f172a;padding-bottom:2.5px;gap:3px;">
+                <div style="font-size:8.5px;font-weight:900;text-transform:uppercase;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(state.schoolName)}</div>
+                <span style="font-size:6.5px;font-weight:800;border:1px solid #0f172a;padding:0.5px 3px;border-radius:2px;flex-shrink:0;">OFFICE COPY</span>
+              </div>
+
+              <div style="display:flex;justify-content:space-between;font-size:7px;font-weight:700;color:#1e293b;margin-top:2px;">
+                <span style="font-family:monospace;">No: ${escapeHtml(rcptNo)}</span>
+                <span>Date: ${escapeHtml(cfg.date)}</span>
+              </div>
+
+              <div style="margin-top:3px;font-size:8px;line-height:1.35;background:#f8fafc;border:0.8px solid #cbd5e1;padding:2.5px 3.5px;border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
+                <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>Name:</b> ${escapeHtml(s.studentName)}</div>
+                <div style="display:flex;justify-content:space-between;">
+                  <span><b>Form:</b> ${escapeHtml(s.formNo)}</span>
+                  <span><b>${escapeHtml(s.gender)}</b></span>
+                </div>
+                <div style="font-weight:900;color:#000;font-size:9px;margin-top:1px;">
+                  Roll: ${s.newRoll} &nbsp;|&nbsp; Sec: ${escapeHtml(s.section)}
+                </div>
+              </div>
+
+              <table style="width:100%;border-collapse:collapse;margin-top:3px;">
+                <tbody>
+                  ${rowsOffice}
+                  <tr>
+                    <td style="border:0.8px solid #475569;padding:1.5px 3px;font-size:7.5px;font-weight:900;text-align:right;">Total</td>
+                    <td style="border:0.8px solid #475569;padding:1.5px 3px;font-size:7.5px;font-weight:900;text-align:right;">${totalDisplay}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div style="display:flex;justify-content:space-between;font-size:6.8px;font-weight:700;color:#1e293b;margin-top:4px;padding-top:1px;">
+              <div style="border-top:0.8px solid #334155;padding-top:1.5px;width:46%;text-align:center;">${escapeHtml(cfg.leftSign)}</div>
+              <div style="border-top:0.8px solid #334155;padding-top:1.5px;width:48%;text-align:center;">${escapeHtml(cfg.rightSign)}</div>
+            </div>
+          </div>
+
+          <!-- WIDE BLANK CUTTING ZONE WITH CENTERED DOTTED LINE -->
+          <div class="receipt-cut-zone">
+            <div class="receipt-cut-line"></div>
+          </div>
+
+          <!-- CANDIDATE COPY (RIGHT) -->
           <div class="receipt-box receipt-candidate">
             <div>
               <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1.2px solid #0f172a;padding-bottom:2.5px;gap:4px;">
@@ -2448,67 +2559,11 @@ Text Books Received | —</textarea>
               <div style="border-top:0.8px solid #334155;padding-top:1.5px;width:48%;text-align:center;">${escapeHtml(cfg.rightSign)}</div>
             </div>
           </div>
-
-          <!-- WIDE BLANK CUTTING ZONE WITH CENTERED DOTTED LINE -->
-          <div class="receipt-cut-zone">
-            <div class="receipt-cut-line"></div>
-          </div>
-
-          <!-- OFFICE COPY (RIGHT) -->
-          <div class="receipt-box receipt-office">
-            <div>
-              <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1.2px solid #0f172a;padding-bottom:2.5px;gap:3px;">
-                <div style="font-size:8.5px;font-weight:900;text-transform:uppercase;line-height:1.1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(state.schoolName)}</div>
-                <span style="font-size:6.5px;font-weight:800;border:1px solid #0f172a;padding:0.5px 3px;border-radius:2px;flex-shrink:0;">OFFICE COPY</span>
-              </div>
-
-              <div style="display:flex;justify-content:space-between;font-size:7px;font-weight:700;color:#1e293b;margin-top:2px;">
-                <span style="font-family:monospace;">No: ${escapeHtml(rcptNo)}</span>
-                <span>Date: ${escapeHtml(cfg.date)}</span>
-              </div>
-
-              <div style="margin-top:3px;font-size:8px;line-height:1.35;background:#f8fafc;border:0.8px solid #cbd5e1;padding:2.5px 3.5px;border-radius:3px;-webkit-print-color-adjust:exact;print-color-adjust:exact;">
-                <div style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;"><b>Name:</b> ${escapeHtml(s.studentName)}</div>
-                <div style="display:flex;justify-content:space-between;">
-                  <span><b>Form:</b> ${escapeHtml(s.formNo)}</span>
-                  <span><b>${escapeHtml(s.gender)}</b></span>
-                </div>
-                <div style="font-weight:900;color:#000;font-size:9px;margin-top:1px;">
-                  Roll: ${s.newRoll} &nbsp;|&nbsp; Sec: ${escapeHtml(s.section)}
-                </div>
-              </div>
-
-              <table style="width:100%;border-collapse:collapse;margin-top:3px;">
-                <tbody>
-                  ${rowsOffice}
-                  <tr>
-                    <td style="border:0.8px solid #475569;padding:1.5px 3px;font-size:7.5px;font-weight:900;text-align:right;">Total</td>
-                    <td style="border:0.8px solid #475569;padding:1.5px 3px;font-size:7.5px;font-weight:900;text-align:right;">${totalDisplay}</td>
-                  </tr>
-                </tbody>
-              </table>
-            </div>
-
-            <div style="display:flex;justify-content:space-between;font-size:6.8px;font-weight:700;color:#1e293b;margin-top:4px;padding-top:1px;">
-              <div style="border-top:0.8px solid #334155;padding-top:1.5px;width:46%;text-align:center;">${escapeHtml(cfg.leftSign)}</div>
-              <div style="border-top:0.8px solid #334155;padding-top:1.5px;width:48%;text-align:center;">${escapeHtml(cfg.rightSign)}</div>
-            </div>
-          </div>
         </div>
       `;
     }
 
-    function getReceiptConfig() {
-      return {
-        title: document.getElementById("rcptTitle").value.trim() || "CLASS V ADMISSION RECEIPT",
-        session: document.getElementById("rcptSession").value.trim() || "2026",
-        prefix: document.getElementById("rcptPrefix").value.trim() || "PHS/V/26/",
-        date: document.getElementById("rcptDate").value.trim() || new Date().toLocaleDateString("en-IN"),
-        leftSign: document.getElementById("rcptLeftSign").value.trim() || "Receiving Teacher",
-        rightSign: document.getElementById("rcptRightSign").value.trim() || "Teacher-in-Charge / H.M."
-      };
-    }
-
+    /* 3. Cut-and-Stack Ordering (Top Bundle -> Middle Bundle -> Bottom Bundle = Ascending Form No.) */
     function printAdmissionReceipts(gender) {
       const list = getRankedStudentsForReceipts(gender);
       if (list.length === 0) {
@@ -2517,36 +2572,25 @@ Text Books Received | —</textarea>
 
       const cfg = getReceiptConfig();
       const genderCode = gender === "Boy" ? "B" : "G";
-      const pagesHtml = [];
       const perPage = 3;
+      const numPages = Math.ceil(list.length / perPage);
+      const pagesHtml = [];
 
-      for (let i = 0; i < list.length; i += perPage) {
-        const chunk = list.slice(i, i + perPage);
-        const pairs = chunk.map((s, idx) => {
-          const seq = i + idx + 1;
-          const rcptNo = `${cfg.prefix}${genderCode}-${String(seq).padStart(3, "0")}`;
-          return buildReceiptPairHtml(s, rcptNo, cfg);
-        }).join("");
-        pagesHtml.push(`<div class="receipt-sheet-page">${pairs}</div>`);
+      for (let p = 0; p < numPages; p++) {
+        const pairs = [];
+        for (let slot = 0; slot < perPage; slot++) {
+          const idx = p + (slot * numPages);
+          if (idx < list.length) {
+            const s = list[idx];
+            const rcptNo = `${cfg.prefix}${genderCode}-${String(idx + 1).padStart(3, "0")}`;
+            pairs.push(buildReceiptPairHtml(s, rcptNo, cfg));
+          }
+        }
+        pagesHtml.push(`<div class="receipt-sheet-page">${pairs.join("")}</div>`);
       }
 
       const printArea = document.getElementById("printArea");
       printArea.innerHTML = pagesHtml.join("");
-      printArea.classList.remove("hidden");
-      setTimeout(() => {
-        window.print();
-        printArea.classList.add("hidden");
-      }, 300);
-    }
-
-    function printSingleReceipt(formNo, gender) {
-      const s = (state.adminData?.students || []).find(st => st.formNo === formNo && st.gender === gender);
-      if (!s) return;
-      const cfg = getReceiptConfig();
-      const genderCode = gender === "Boy" ? "B" : "G";
-      const rcptNo = `${cfg.prefix}${genderCode}-${s.formNo}`;
-      const printArea = document.getElementById("printArea");
-      printArea.innerHTML = `<div class="receipt-sheet-page">${buildReceiptPairHtml(s, rcptNo, cfg)}</div>`;
       printArea.classList.remove("hidden");
       setTimeout(() => {
         window.print();
